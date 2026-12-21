@@ -1,107 +1,131 @@
 import { useState } from "react";
+import { FcGoogle } from "react-icons/fc";
+import { FaTiktok } from "react-icons/fa6";
 import { SHOP, PRODUCTS, pct } from "./data.js";
 import { I, Logo, Back, Share, Cart, More, Chev, Bolt, Pencil, Bookmark, Truck, Shield, Price } from "./ui.jsx";
 import { useStore } from "./store.jsx";
 import { Nav, HomeScreen, ShopScreen, CartScreen, Checkout, Success, OrderCard } from "./screens.jsx";
 
 /* ================= LOGIN ================= */
-const EMAIL_KEY = "loveme_email";
-const savedEmail = () => {
-  try { return localStorage.getItem(EMAIL_KEY) || ""; } catch { return ""; }
+const savedEmail = () => { try { return localStorage.getItem("loveme_email") || ""; } catch { return ""; } };
+const SOCIAL_ACCOUNTS = {
+  google: ["abc@gmail.com", "loveme@gmail.com", "xyz@example.com"],
+  tiktok: ["abc.beauty@tiktok.com", "loveme.fan@tiktok.com", "xyz.shop@tiktok.com"],
 };
 
-function LoginScreen() {
+function LoginScreen({ onSignup }) {
   const { login } = useStore();
   const [email, setEmail] = useState(savedEmail);
-  const [password, setPassword] = useState("");
-  const [show, setShow] = useState(false);
   const [remember, setRemember] = useState(() => !!savedEmail());
-  const [error, setError] = useState("");
+  const [show, setShow] = useState(false);
+  const [password, setPassword] = useState("");
+  const [msg, setMsg] = useState("");
+  const [provider, setProvider] = useState(null);
 
   const submit = (e) => {
     e.preventDefault();
-    const cleanEmail = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setError("Enter a valid email address.");
-      return;
-    }
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters.");
-      return;
-    }
-    setError("");
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setMsg("Enter a valid email address.");
+    if (password.length < 6) return setMsg("Password must be at least 6 characters.");
     try {
-      if (remember) localStorage.setItem(EMAIL_KEY, cleanEmail);
-      else localStorage.removeItem(EMAIL_KEY);
+      if (remember) localStorage.setItem("loveme_email", email.trim());
+      else localStorage.removeItem("loveme_email");
     } catch { /* storage blocked */ }
-    login(cleanEmail, remember);
+    login(email.trim());
   };
 
-  // Replace with real routes / OAuth redirects once they exist
-  const notReady = (what) => () => setError(`${what} isn't set up yet.`);
-
   return (
-    <div className="screen lm-login">
-      <style>{loginCss}</style>
-      <header className="lm-arch"><Logo h={48} /></header>
-
-      <form className="lm-form" onSubmit={submit} noValidate>
+    <div className="screen auth">
+      <header className="au-arch"><Logo h={44} /></header>
+      <form className="au-form" onSubmit={submit} noValidate>
         <h1>Welcome back</h1>
-        <p className="lm-sub">Log in to see your profile and orders.</p>
-
-        <label htmlFor="login-email">Email address</label>
-        <input id="login-email" className="lm-inp" type="email" autoComplete="email" placeholder="you@example.com"
-          value={email} onChange={(e) => setEmail(e.target.value)} />
-
-        <label htmlFor="login-password">Password</label>
-        <div className="lm-pass">
-          <input id="login-password" className="lm-inp" type={show ? "text" : "password"} autoComplete="current-password"
-            placeholder="At least 6 characters" value={password} onChange={(e) => setPassword(e.target.value)} />
-          <button type="button" className="lm-link" onClick={() => setShow(!show)}>{show ? "Hide" : "Show"}</button>
+        <p className="au-sub">Log in to see your profile and orders.</p>
+        <label htmlFor="email">Email address</label>
+        <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <label htmlFor="password">Password</label>
+        <div className="au-pass">
+          <input id="password" type={show ? "text" : "password"} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <button type="button" onClick={() => setShow(!show)}>{show ? "Hide" : "Show"}</button>
         </div>
-
-        <div className="lm-row">
+        <div className="au-row">
           <label><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />Remember me</label>
-          <button type="button" className="lm-link" onClick={notReady("Password reset")}>Forgot password?</button>
+          <button type="button" onClick={() => setMsg("Password reset isn't set up yet.")}>Forgot password?</button>
         </div>
-
-        <div className="lm-err" role="alert">{error}</div>
-        <button className="lm-submit" type="submit">Log in</button>
-
-        
-        <p className="lm-join">New to LoveMe? <button type="button" className="lm-link" onClick={notReady("Sign-up")}>Create an account</button></p>
+        <div className="au-err" role="alert">{msg}</div>
+        <button className="au-main" type="submit">Log in</button>
+        <button className="au-social" type="button" onClick={() => setProvider("google")}>
+          <FcGoogle size={18} />Continue with Google
+        </button>
+        <button className="au-social" type="button" onClick={() => setProvider("tiktok")}>
+          <FaTiktok size={16} />Continue with TikTok
+        </button>
+        <p className="au-join">New to LoveMe? <button type="button" onClick={onSignup}>Create an account</button></p>
       </form>
+      {provider && (
+        <div className="au-chooser" role="dialog" aria-modal="true" aria-labelledby="chooser-title">
+          <button className="au-chooser-back" type="button" aria-label="Close" onClick={() => setProvider(null)} />
+          <div className="au-chooser-sheet">
+            <div className="au-chooser-top">
+              <div>{provider === "google" ? <FcGoogle size={22} /> : <FaTiktok size={20} />}</div>
+              <h2 id="chooser-title">Choose an account</h2>
+              <button type="button" aria-label="Close" onClick={() => setProvider(null)}>×</button>
+            </div>
+            <p>Choose an example account to continue with {provider === "google" ? "Google" : "TikTok"}.</p>
+            {SOCIAL_ACCOUNTS[provider].map((account, i) => (
+              <button className="au-account" key={account} type="button" onClick={() => login(account)}>
+                <span>{account.slice(0, 1).toUpperCase()}</span>
+                <div><b>{account.split("@")[0].replace(/[._-]+/g, " ")}</b><small>{account}</small></div>
+                <i>→</i>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-const loginCss = `
-.lm-login{overflow-y:auto;background:#fff;color:#2e1a47}
-.lm-login *{box-sizing:border-box;margin:0}
-.lm-arch{flex-shrink:0;margin:16px 16px 0;height:180px;border-radius:999px 999px 20px 20px;
-  background:linear-gradient(#e6d8f6,#f8f4fd);display:grid;place-items:center}
-.lm-form{display:flex;flex-direction:column;flex-shrink:0;padding:24px 28px 32px}
-.lm-form h1{font:700 30px/1.2 'Playfair Display',serif;color:#56288c}
-.lm-form .lm-sub{color:#6f5c87;font-size:14px;margin:6px 0 20px}
-.lm-form label{font-size:14px;font-weight:500;margin-bottom:6px}
-.lm-form .lm-inp{width:100%;height:44px;padding:0 14px;margin-bottom:12px;font:inherit;font-size:14px;color:inherit;
-  background:#f7f4fb;border:1.5px solid transparent;border-radius:12px;outline:none}
-.lm-form .lm-inp:focus{background:#fff;border-color:#6b3fa0}
-.lm-pass{position:relative}
-.lm-form .lm-pass .lm-inp{padding-right:72px}
-.lm-pass .lm-link{position:absolute;right:14px;top:5px}
-.lm-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
-.lm-form .lm-row label{display:flex;align-items:center;gap:8px;margin:0}
-.lm-row input{width:18px;height:18px;accent-color:#6b3fa0}
-.lm-link{border:0;background:none;padding:6px 0;color:#6b3fa0;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
-.lm-err{color:#b3261e;font-size:13px;min-height:24px;padding-top:4px}
-.lm-submit{height:52px;border:0;border-radius:999px;background:#6b3fa0;color:#fff;font:inherit;font-size:17px;font-weight:600;cursor:pointer}
-.lm-or{display:flex;align-items:center;gap:12px;color:#6f5c87;font-size:13px;padding:16px 0}
-.lm-or::before,.lm-or::after{content:"";flex:1;height:1px;background:#e3d9f0}
-.lm-social{display:flex;align-items:center;justify-content:center;gap:10px;height:48px;margin-bottom:10px;
-  border:1.5px solid #d9cbee;border-radius:999px;background:#fff;color:#2e1a47;font:inherit;font-size:15px;font-weight:500;cursor:pointer}
-.lm-join{text-align:center;font-size:14px}
-`;
+/* ================= CREATE ACCOUNT ================= */
+const FIELDS = [
+  ["name", "Full name", "text", "name"],
+  ["email", "Email address", "email", "email"],
+  ["phone", "Mobile number", "tel", "tel"],
+  ["password", "Password", "password", "new-password"],
+  ["confirm", "Confirm password", "password", "new-password"],
+];
+
+function SignupScreen({ onBack }) {
+  const { login, profile, setProfile } = useStore();
+  const [d, setD] = useState({ name: "", email: "", phone: "", password: "", confirm: "" });
+  const [msg, setMsg] = useState("");
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (!d.name.trim()) return setMsg("Enter your full name.");
+    if (!/^\S+@\S+\.\S+$/.test(d.email.trim())) return setMsg("Enter a valid email address.");
+    if (d.phone.replace(/\D/g, "").length < 8) return setMsg("Enter a valid mobile number.");
+    if (d.password.length < 6) return setMsg("Password must be at least 6 characters.");
+    if (d.password !== d.confirm) return setMsg("Passwords don't match.");
+    setProfile({ ...profile, name: d.name.trim(), phone: d.phone.trim() });
+    login(d.email.trim());
+  };
+
+  return (
+    <div className="screen auth">
+      <header className="au-top"><button type="button" onClick={onBack} aria-label="Back"><Back /></button><Logo h={28} /></header>
+      <form className="au-form" onSubmit={submit} noValidate>
+        <h1>Create account</h1>
+        {FIELDS.map(([key, label, type, auto]) => (
+          <label key={key}>{label}
+            <input type={type} autoComplete={auto} value={d[key]} onChange={(e) => setD({ ...d, [key]: e.target.value })} />
+          </label>
+        ))}
+        <div className="au-err" role="alert">{msg}</div>
+        <button className="au-main" type="submit">Create account</button>
+        <p className="au-join">Already have an account? <button type="button" onClick={onBack}>Log in</button></p>
+      </form>
+    </div>
+  );
+}
 
 /* ================= PROFILE: name, contact, address + orders ================= */
 function Profile({ goShop }) {
@@ -189,12 +213,12 @@ function ShareMenu({ product, close }) {
   const u = encodeURIComponent(url), t = encodeURIComponent(text);
   const canNative = typeof navigator !== "undefined" && !!navigator.share;
   const opts = [
-    { id: "wa", label: "WhatsApp", c: "#25D366", ch: "W", href: `https://wa.me/?text=${t}%20${u}` },
-    { id: "fb", label: "Facebook", c: "#1877F2", ch: "f", href: `https://www.facebook.com/sharer/sharer.php?u=${u}` },
-    { id: "x", label: "X", c: "#111", ch: "X", href: `https://twitter.com/intent/tweet?text=${t}&url=${u}` },
-    { id: "pin", label: "Pinterest", c: "#E60023", ch: "P", href: `https://pinterest.com/pin/create/button/?url=${u}&description=${t}` },
-    { id: "tg", label: "Telegram", c: "#229ED9", ch: "T", href: `https://t.me/share/url?url=${u}&text=${t}` },
-    { id: "mail", label: "Email", c: "#6b6b7b", ch: "@", href: `mailto:?subject=${t}&body=${u}` },
+    { id: "wa", label: "WhatsApp", ch: "W", href: `https://wa.me/?text=${t}%20${u}` },
+    { id: "fb", label: "Facebook", ch: "f", href: `https://www.facebook.com/sharer/sharer.php?u=${u}` },
+    { id: "x", label: "X", ch: "X", href: `https://twitter.com/intent/tweet?text=${t}&url=${u}` },
+    { id: "pin", label: "Pinterest", ch: "P", href: `https://pinterest.com/pin/create/button/?url=${u}&description=${t}` },
+    { id: "tg", label: "Telegram", ch: "T", href: `https://t.me/share/url?url=${u}&text=${t}` },
+    { id: "mail", label: "Email", ch: "@", href: `mailto:?subject=${t}&body=${u}` },
   ];
   const copy = async () => {
     try { await navigator.clipboard.writeText(url); } catch { /* ignore */ }
@@ -206,15 +230,15 @@ function ShareMenu({ product, close }) {
       <div className="sharemenu" role="menu">
         {canNative && (
           <button onClick={() => { navigator.share({ title: product.title, text, url }).catch(() => {}); close(); }}>
-            <i style={{ background: "var(--pri)" }}>↗</i>More apps…
+            <i className="sm-more">↗</i>More apps…
           </button>
         )}
         {opts.map((o) => (
           <a key={o.id} href={o.href} target="_blank" rel="noreferrer" onClick={close}>
-            <i style={{ background: o.c }}>{o.ch}</i>{o.label}
+            <i className={`sm-${o.id}`}>{o.ch}</i>{o.label}
           </a>
         ))}
-        <button onClick={copy}><i style={{ background: "#8a8a99" }}>⧉</i>{copied ? "Link copied ✓" : "Copy Link"}</button>
+        <button onClick={copy}><i className="sm-copy">⧉</i>{copied ? "Link copied ✓" : "Copy Link"}</button>
       </div>
     </>
   );
@@ -288,6 +312,7 @@ export default function App() {
   const [tab, setTab] = useState("home");
   const [sub, setSub] = useState(null); // product | checkout | success | orders
   const [toast, setToast] = useState("");
+  const [signup, setSignup] = useState(false);
   const { count, account } = useStore();
   const say = (m) => { setToast(m); setTimeout(() => setToast(""), 1500); };
   const goTab = (t) => { setSub(null); setTab(t); };
@@ -295,7 +320,7 @@ export default function App() {
 
   let body;
   if (!account) {
-    body = <LoginScreen />;
+    body = signup ? <SignupScreen onBack={() => setSignup(false)} /> : <LoginScreen onSignup={() => setSignup(true)} />;
   } else if (sub?.name === "product") {
     const product = PRODUCTS.find((p) => p.id === sub.pid);
     body = <Product key={sub.pid + sub.vid} product={product} initialVar={sub.vid} back={() => setSub(null)}
