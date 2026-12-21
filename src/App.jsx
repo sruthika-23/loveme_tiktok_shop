@@ -4,9 +4,108 @@ import { I, Logo, Back, Share, Cart, More, Chev, Bolt, Pencil, Bookmark, Truck, 
 import { useStore } from "./store.jsx";
 import { Nav, HomeScreen, ShopScreen, CartScreen, Checkout, Success, OrderCard } from "./screens.jsx";
 
+/* ================= LOGIN ================= */
+const EMAIL_KEY = "loveme_email";
+const savedEmail = () => {
+  try { return localStorage.getItem(EMAIL_KEY) || ""; } catch { return ""; }
+};
+
+function LoginScreen() {
+  const { login } = useStore();
+  const [email, setEmail] = useState(savedEmail);
+  const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
+  const [remember, setRemember] = useState(() => !!savedEmail());
+  const [error, setError] = useState("");
+
+  const submit = (e) => {
+    e.preventDefault();
+    const cleanEmail = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError("Enter a valid email address.");
+      return;
+    }
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters.");
+      return;
+    }
+    setError("");
+    try {
+      if (remember) localStorage.setItem(EMAIL_KEY, cleanEmail);
+      else localStorage.removeItem(EMAIL_KEY);
+    } catch { /* storage blocked */ }
+    login(cleanEmail, remember);
+  };
+
+  // Replace with real routes / OAuth redirects once they exist
+  const notReady = (what) => () => setError(`${what} isn't set up yet.`);
+
+  return (
+    <div className="screen lm-login">
+      <style>{loginCss}</style>
+      <header className="lm-arch"><Logo h={48} /></header>
+
+      <form className="lm-form" onSubmit={submit} noValidate>
+        <h1>Welcome back</h1>
+        <p className="lm-sub">Log in to see your profile and orders.</p>
+
+        <label htmlFor="login-email">Email address</label>
+        <input id="login-email" className="lm-inp" type="email" autoComplete="email" placeholder="you@example.com"
+          value={email} onChange={(e) => setEmail(e.target.value)} />
+
+        <label htmlFor="login-password">Password</label>
+        <div className="lm-pass">
+          <input id="login-password" className="lm-inp" type={show ? "text" : "password"} autoComplete="current-password"
+            placeholder="At least 6 characters" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <button type="button" className="lm-link" onClick={() => setShow(!show)}>{show ? "Hide" : "Show"}</button>
+        </div>
+
+        <div className="lm-row">
+          <label><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />Remember me</label>
+          <button type="button" className="lm-link" onClick={notReady("Password reset")}>Forgot password?</button>
+        </div>
+
+        <div className="lm-err" role="alert">{error}</div>
+        <button className="lm-submit" type="submit">Log in</button>
+
+        
+        <p className="lm-join">New to LoveMe? <button type="button" className="lm-link" onClick={notReady("Sign-up")}>Create an account</button></p>
+      </form>
+    </div>
+  );
+}
+
+const loginCss = `
+.lm-login{overflow-y:auto;background:#fff;color:#2e1a47}
+.lm-login *{box-sizing:border-box;margin:0}
+.lm-arch{flex-shrink:0;margin:16px 16px 0;height:180px;border-radius:999px 999px 20px 20px;
+  background:linear-gradient(#e6d8f6,#f8f4fd);display:grid;place-items:center}
+.lm-form{display:flex;flex-direction:column;flex-shrink:0;padding:24px 28px 32px}
+.lm-form h1{font:700 30px/1.2 'Playfair Display',serif;color:#56288c}
+.lm-form .lm-sub{color:#6f5c87;font-size:14px;margin:6px 0 20px}
+.lm-form label{font-size:14px;font-weight:500;margin-bottom:6px}
+.lm-form .lm-inp{width:100%;height:44px;padding:0 14px;margin-bottom:12px;font:inherit;font-size:14px;color:inherit;
+  background:#f7f4fb;border:1.5px solid transparent;border-radius:12px;outline:none}
+.lm-form .lm-inp:focus{background:#fff;border-color:#6b3fa0}
+.lm-pass{position:relative}
+.lm-form .lm-pass .lm-inp{padding-right:72px}
+.lm-pass .lm-link{position:absolute;right:14px;top:5px}
+.lm-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.lm-form .lm-row label{display:flex;align-items:center;gap:8px;margin:0}
+.lm-row input{width:18px;height:18px;accent-color:#6b3fa0}
+.lm-link{border:0;background:none;padding:6px 0;color:#6b3fa0;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.lm-err{color:#b3261e;font-size:13px;min-height:24px;padding-top:4px}
+.lm-submit{height:52px;border:0;border-radius:999px;background:#6b3fa0;color:#fff;font:inherit;font-size:17px;font-weight:600;cursor:pointer}
+.lm-or{display:flex;align-items:center;gap:12px;color:#6f5c87;font-size:13px;padding:16px 0}
+.lm-or::before,.lm-or::after{content:"";flex:1;height:1px;background:#e3d9f0}
+.lm-social{display:flex;align-items:center;justify-content:center;gap:10px;height:48px;margin-bottom:10px;
+  border:1.5px solid #d9cbee;border-radius:999px;background:#fff;color:#2e1a47;font:inherit;font-size:15px;font-weight:500;cursor:pointer}
+.lm-join{text-align:center;font-size:14px}
+`;
+
 /* ================= PROFILE: name, contact, address + orders ================= */
 function Profile({ goShop }) {
-  const { profile, setProfile, orders } = useStore();
+  const { profile, setProfile, orders, account, logout } = useStore();
   const empty = !profile.name && !profile.phone && !profile.address;
   const [edit, setEdit] = useState(false);
   const [d, setD] = useState(profile);
@@ -22,8 +121,17 @@ function Profile({ goShop }) {
           <div className="pf-av">{initials}</div>
           <div>
             <h1>{profile.name || "Welcome"}</h1>
-            <small>{profile.phone || "Add your details below"}</small>
+            <small>{account.email}</small>
           </div>
+        </div>
+
+        <div className="pf-card pf-account">
+          <div className="pf-top"><h3>My account</h3></div>
+          <div className="pf-row">
+            <I size={18}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></I>
+            <div><label>Email</label>{account.email}</div>
+          </div>
+          <button className="pf-logout" onClick={logout}>Log out</button>
         </div>
 
         <div className="pf-card">
@@ -163,13 +271,8 @@ function Product({ product, initialVar, back, openCart, viewProducts }) {
 
         <div className="row ship">
           <Truck />
-          <div>
-            
-          </div>
-           
+          <div></div>
         </div>
-  
-    
       </div>
 
       <footer className="pbar">
@@ -185,13 +288,15 @@ export default function App() {
   const [tab, setTab] = useState("home");
   const [sub, setSub] = useState(null); // product | checkout | success | orders
   const [toast, setToast] = useState("");
-  const { count } = useStore();
+  const { count, account } = useStore();
   const say = (m) => { setToast(m); setTimeout(() => setToast(""), 1500); };
   const goTab = (t) => { setSub(null); setTab(t); };
   const openProduct = (pid, vid) => setSub({ name: "product", pid, vid });
 
   let body;
-  if (sub?.name === "product") {
+  if (!account) {
+    body = <LoginScreen />;
+  } else if (sub?.name === "product") {
     const product = PRODUCTS.find((p) => p.id === sub.pid);
     body = <Product key={sub.pid + sub.vid} product={product} initialVar={sub.vid} back={() => setSub(null)}
       openCart={() => goTab("cart")} viewProducts={() => goTab("shop")} />;
@@ -212,7 +317,7 @@ export default function App() {
   }
   return (
     <div className="stage">
-      <div className="phone">{body}{toast && !sub && <div className="toast">{toast}</div>}</div>
+      <div className="phone">{body}{account && toast && !sub && <div className="toast">{toast}</div>}</div>
     </div>
   );
 }
