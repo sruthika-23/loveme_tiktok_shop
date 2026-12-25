@@ -330,3 +330,12 @@ textarea.inp{resize:none;height:64px;display:block}
 .au-account b{font-size:13px;text-transform:capitalize}
 .au-account small{margin-top:2px;color:var(--mut);font-size:10.5px}
 .au-account i{color:var(--pri);font-style:normal;font-size:18px}
+.pf-av-img{object-fit:cover;background:#fff}
+.pf-role{display:inline-block;margin-top:4px;background:rgba(255,255,255,.22);color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;letter-spacing:.3px}
+.pf-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:-34px 14px 0;position:relative}
+.pf-stats>div{background:#fff;border-radius:12px;padding:10px 6px;text-align:center;box-shadow:0 6px 20px rgba(80,40,130,.1)}
+.pf-stats b{display:block;font-size:16px;color:var(--pri);font-weight:700}
+.pf-stats span{font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
+.pf-stats + .pf-card{margin-top:14px}
+.more-row{display:flex;align-items:center;justify-content:center;padding:18px 0;min-height:56px}
+.more-row .spin{width:34px;height:34px;border-width:3px;margin:0}

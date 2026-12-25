@@ -142,18 +142,45 @@ export function ShopScreen({ openProduct, say }) {
   const { addItem } = useStore();
   const { products, status } = useProducts();
   const [q, setQ] = useState("");
+  const [visible, setVisible] = useState(8);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const sentinelRef = useRef(null);
+
   const list = products.filter((p) => p.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const shown = list.slice(0, visible);
+
+  // Auto-load next batch when the sentinel scrolls into view
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting && visible < list.length && !loadingMore) {
+        setLoadingMore(true);
+        setTimeout(() => {
+          setVisible((v) => v + 8);
+          setLoadingMore(false);
+        }, 300);
+      }
+    }, { rootMargin: "200px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [visible, list.length, loadingMore]);
+
+  // reset paging when search changes
+  useEffect(() => { setVisible(8); }, [q]);
+
   const add = async (p) => {
     try { await addToServerCart(p.id); } catch { return say("Couldn't add to cart"); }
     addItem({ key: p.id, pid: p.id, vid: null, name: p.name, image: photo(p), price: Number(p.cus_price), was: null }, 1);
     say("Added to cart");
   };
+
   return (
     <div className="screen">
       <div className="sh-top"><div className="spill"><Search /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products" /></div></div>
       <div className="scroll">
         <div className="pgrid">
-          {list.map((p) => (
+          {shown.map((p) => (
             <div className="pcard" key={p.id}>
               <button type="button" onClick={() => openProduct(p.id, null, toDetails(p))}>
                 <img src={photo(p)} alt={p.name} loading="lazy" onError={onBadImage} />
@@ -166,8 +193,16 @@ export function ShopScreen({ openProduct, say }) {
             </div>
           ))}
           {status && <p className="empty">{status}</p>}
-          {!status && !list.length && <p className="empty">No products match “{q}”.</p>}
+          {!status && !list.length && <p className="empty">No products match "{q}".</p>}
         </div>
+
+        {/* sentinel + loading spinner */}
+        {visible < list.length && (
+          <div ref={sentinelRef} className="more-row">
+            {loadingMore && <div className="spin" />}
+          </div>
+        )}
+        <div className="cpad" />
       </div>
     </div>
   );

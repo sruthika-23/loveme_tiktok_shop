@@ -1,0 +1,75 @@
+const WHOAMI_URL = "https://lovemeint.com/api/whoami.php";
+
+const clean = (s) => String(s || "").trim().replace(/,+$/, "");
+const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+
+export async function fetchWhoAmI(token) {
+  const res = await fetch(WHOAMI_URL, {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ agentId: 1 }),
+  });
+
+  const data = await res.json();
+  if (!res.ok || !data.ok) {
+    throw new Error(data.msg || `whoami failed (${res.status})`);
+  }
+
+  const agent = data.agent || {};
+  const stats = data.stats || {};
+  const cart = data.cart || {};
+  const summary = cart.summary || {};
+
+  const address = [
+    agent.address1,
+    agent.address2,
+    agent.postcode,
+    agent.city,
+  ]
+    .map(clean)
+    .filter((part, i, all) => part && all.indexOf(part) === i)
+    .join(", ");
+
+  return {
+    id: agent.id || "",
+    name: agent.full_name || agent.fname || "",
+    email: agent.email || "",
+    phone: agent.phone || "",
+    role: agent.role_label || "",
+    isAdmin: !!agent.is_admin,
+    avatar: agent.profile_url || "",
+    address: address || clean(agent.full_address),
+    address1: clean(agent.address1),
+    address2: clean(agent.address2),
+    postcode: clean(agent.postcode),
+    city: [clean(agent.address1), clean(agent.address2)].filter(Boolean).join(", ") || clean(agent.city),
+    lastLogin: agent.last_login || "",
+    orderCount: num(stats.orders_total),
+    ordersToday: num(stats.orders_today),
+    orderAmount: num(stats.order_amount),
+    cart: {
+      tokNo: cart.tokNo || "",
+      count: num(cart.count),
+      totalQty: num(summary.total_qty),
+      totalItems: num(summary.total_items),
+      totalAmount: num(summary.total_amount),
+      totalWeight: summary.total_weight || "",
+      totalWeightG: num(summary.total_weight_g),
+      items: (cart.items || []).map((it) => ({
+        tokId: it.tokId,
+        proId: String(it.proId),
+        name: it.product || "",
+        image: it.image_url || "",
+        qty: num(it.qty),
+        price: num(it.price),
+        lineTotal: num(it.line_total),
+        weight: it.weight || "",
+        lineWeight: it.line_weight || "",
+      })),
+    },
+  };
+}

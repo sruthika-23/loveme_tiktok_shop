@@ -1,14 +1,22 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { fetchWhoAmI } from "./whoami.js";
 import { FcGoogle } from "react-icons/fc";
 import { FaTiktok } from "react-icons/fa6";
 import { SHOP, PRODUCTS, pct } from "./data.js";
 import { I, Logo, Back, Share, Cart, More, Chev, Bolt, Pencil, Bookmark, Truck, Shield, Price } from "./ui.jsx";
-import { useStore } from "./store.jsx";
 import { addToServerCart } from "./cartApi.js";
+import { useStore, money } from "./store.jsx";
 import { Nav, HomeScreen, ShopScreen, CartScreen, Checkout, Success, OrderCard } from "./screens.jsx";
 
 /* ================= LOGIN ================= */
 const savedEmail = () => { try { return localStorage.getItem("loveme_email") || ""; } catch { return ""; } };
+const readToken = () => {
+  try {
+    return localStorage.getItem("loveme_token") || sessionStorage.getItem("loveme_token") || null;
+  } catch {
+    return null;
+  }
+};
 const SOCIAL_ACCOUNTS = {
   google: ["abc@gmail.com", "loveme@gmail.com", "xyz@example.com"],
   tiktok: ["abc.beauty@tiktok.com", "loveme.fan@tiktok.com", "xyz.shop@tiktok.com"],
@@ -110,7 +118,7 @@ const FIELDS = [
 ];
 
 function SignupScreen({ onBack }) {
-  const { login, profile, setProfile } = useStore();
+  const { login } = useStore();
   const [d, setD] = useState({ name: "", email: "", phone: "", password: "", confirm: "" });
   const [msg, setMsg] = useState("");
 
@@ -142,26 +150,35 @@ function SignupScreen({ onBack }) {
   );
 }
 
-/* ================= PROFILE: name, contact, address + orders ================= */
-function Profile({ goShop }) {
-  const { profile, setProfile, orders, account, logout } = useStore();
-  const empty = !profile.name && !profile.phone && !profile.address;
-  const [edit, setEdit] = useState(false);
-  const [d, setD] = useState(profile);
-  const set = (k) => (e) => setD({ ...d, [k]: e.target.value });
-  const save = () => { setProfile({ name: d.name.trim(), phone: d.phone.trim(), address: d.address.trim() }); setEdit(false); };
-  const initials = (profile.name || "LoveMe").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
-  const showForm = edit || empty;
+/* ================= PROFILE: name, contact, address + orders (backend only) ================= */
+function Profile({ goShop, user, loading }) {
+  const { orders, account, logout } = useStore();
+  const info = {
+    name: user?.name || "",
+    phone: user?.phone || "",
+    address: user?.address || "",
+  };
+  const initials = (info.name || "LoveMe").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
   return (
     <div className="screen profile">
       <div className="scroll">
         <div className="pf-head">
-          <div className="pf-av">{initials}</div>
+          {user?.avatar
+            ? <img className="pf-av pf-av-img" src={user.avatar} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+            : <div className="pf-av">{initials}</div>}
           <div>
-            <h1>{profile.name || "Welcome"}</h1>
+            <h1>{info.name || "Welcome"}</h1>
             <small>{account.email}</small>
+            {user?.role && <span className="pf-role">{user.role}</span>}
           </div>
+        </div>
+
+        {/* stats strip */}
+        <div className="pf-stats">
+          <div><b>{user?.orderCount ?? 0}</b><span>Orders</span></div>
+          <div><b>{user?.ordersToday ?? 0}</b><span>Today</span></div>
+          <div><b>{money(user?.orderAmount ?? 0)}</b><span>Total spent</span></div>
         </div>
 
         <div className="pf-card pf-account">
@@ -170,37 +187,40 @@ function Profile({ goShop }) {
             <I size={18}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></I>
             <div><label>Email</label>{account.email}</div>
           </div>
+          {user?.lastLogin && (
+            <div className="pf-row">
+              <I size={18}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></I>
+              <div><label>Last login</label>{user.lastLogin}</div>
+            </div>
+          )}
           <button className="pf-logout" onClick={logout}>Log out</button>
         </div>
 
         <div className="pf-card">
-          <div className="pf-top">
-            <h3>My details</h3>
-            {!showForm && <button className="pf-edit" onClick={() => { setD(profile); setEdit(true); }}>Edit</button>}
-          </div>
-          {showForm ? (
-            <>
-              <input className="inp" placeholder="Full name" value={d.name} onChange={set("name")} />
-              <input className="inp" inputMode="tel" placeholder="Contact number" value={d.phone} onChange={set("phone")} />
-              <textarea className="inp" placeholder="Delivery address" value={d.address} onChange={set("address")} />
-              <div className="s-actions">
-                {!empty && <button className="s-add ghost" onClick={() => setEdit(false)}>Cancel</button>}
-                <button className="s-add" onClick={save}>Save details</button>
-              </div>
-            </>
+          <div className="pf-top"><h3>My details</h3></div>
+          {loading ? (
+            <div className="pf-row"><div className="nil">Loading…</div></div>
           ) : (
             <>
               <div className="pf-row">
                 <I size={18}><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7" /></I>
-                <div><label>Name</label>{profile.name || <span className="nil">Not added</span>}</div>
+                <div><label>Name</label>{info.name || <span className="nil">Not added</span>}</div>
               </div>
               <div className="pf-row">
                 <I size={18}><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z" /></I>
-                <div><label>Contact</label>{profile.phone || <span className="nil">Not added</span>}</div>
+                <div><label>Contact</label>{info.phone || <span className="nil">Not added</span>}</div>
               </div>
               <div className="pf-row">
                 <I size={18}><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></I>
-                <div><label>Address</label>{profile.address || <span className="nil">Not added</span>}</div>
+                <div><label>Address</label>{info.address || <span className="nil">Not added</span>}</div>
+              </div>
+              <div className="pf-row">
+                <I size={18}><path d="M4 6h16v12H4z" /><path d="M4 10h16" /></I>
+                <div><label>Postcode</label>{user?.postcode || <span className="nil">Not added</span>}</div>
+              </div>
+              <div className="pf-row">
+                <I size={18}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" /></I>
+                <div><label>City</label>{user?.city || <span className="nil">Not added</span>}</div>
               </div>
             </>
           )}
@@ -210,7 +230,7 @@ function Profile({ goShop }) {
         {orders.length ? orders.map((o) => <OrderCard key={o.id} o={o} />) : (
           <div className="pf-empty">
             <I size={40}><path d="M5 9h14l-1 11H6zM9 9V7a3 3 0 016 0v2" /></I>
-            You haven't placed any orders yet.
+            {user?.orderCount ? `You have ${user.orderCount} orders on your account. Order details aren't loaded yet.` : "You haven't placed any orders yet."}
             <button className="cbtn" onClick={goShop}>Start shopping</button>
           </div>
         )}
@@ -260,7 +280,7 @@ function ShareMenu({ product, close }) {
 }
 
 /* ================= PRODUCT (page 2 of layout PDF) ================= */
-function Product({ product, initialVar, back, openCart, viewProducts }) {
+function Product({ product, initialVar, back, openCart, viewProducts, onCartChange }) {
   const vars = product.variations;
   const sel = vars ? initialVar || "toner" : null;
   const { count, addItem } = useStore();
@@ -271,13 +291,13 @@ function Product({ product, initialVar, back, openCart, viewProducts }) {
   const make = () => v
     ? { key: `${product.id}:${v.id}`, pid: product.id, vid: v.id, name: v.name, image: v.image, price: v.price, was: v.was }
     : { key: product.id, pid: product.id, vid: null, name: product.title, image: product.hero, price: product.fromPrice, was: null };
-  // Add to cart ONLY adds the item - no sheet, no checkout, no navigation
   const addToCart = async () => {
     const say = (m) => { setToast(m); setTimeout(() => setToast(""), 1500); };
-    // only backend products (number ids) are sent to the server
     try { if (/^\d+$/.test(product.id)) await addToServerCart(product.id); }
     catch { return say("Couldn't add to cart"); }
-    addItem(make(), 1); say("Added to cart");
+    addItem(make(), 1);
+    onCartChange?.();
+    say("Added to cart");
   };
 
   return (
@@ -337,17 +357,54 @@ export default function App() {
   const goTab = (t) => { setSub(null); setTab(t); };
   const openProduct = (pid, vid, item) => setSub({ name: "product", pid, vid, item });
 
+  const [user, setUser] = useState(null);
+  const [token, setToken] = useState(() => readToken());
+  const [whoamiLoading, setWhoamiLoading] = useState(false);
+
+  useEffect(() => {
+    setToken(readToken());
+  }, [account?.email]);
+
+  useEffect(() => {
+    const sync = () => setToken(readToken());
+    window.addEventListener("storage", sync);
+    window.addEventListener("focus", sync);
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener("focus", sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    setUser(null);
+    if (!account?.email || !token) { setWhoamiLoading(false); return; }
+    let active = true;
+    setWhoamiLoading(true);
+    fetchWhoAmI(token)
+      .then((u) => { if (active) setUser(u); })
+      .catch((err) => console.error("whoami failed:", err))
+      .finally(() => { if (active) setWhoamiLoading(false); });
+    return () => { active = false; };
+  }, [token, account?.email]);
+
+  // Re-fetch whoami (used after cart add/update/delete to refresh badge + cart tab)
+  const reloadWhoami = () => {
+    if (!account?.email || !token) return;
+    fetchWhoAmI(token)
+      .then((u) => setUser(u))
+      .catch((err) => console.error("whoami failed:", err));
+  };
+
   let body;
-  // Logged in only if the backend gave a token
-  const token = localStorage.getItem("loveme_token") || sessionStorage.getItem("loveme_token");
   if (!account || !token) {
     body = signup ? <SignupScreen onBack={() => setSignup(false)} /> : <LoginScreen onSignup={() => setSignup(true)} />;
   } else if (sub?.name === "product") {
-    const product = sub.item || PRODUCTS.find((p) => p.id === sub.pid); // item = backend product
-    body = <Product key={sub.pid + sub.vid} product={product} initialVar={sub.vid} back={() => setSub(null)}
-      openCart={() => goTab("cart")} viewProducts={() => goTab("shop")} />;
+    const product = sub.item || PRODUCTS.find((p) => p.id === sub.pid);
+    body = <Product key={sub.pid + sub.vid} product={product} initialVar={sub.vid}
+      back={() => setSub(null)} openCart={() => goTab("cart")}
+      viewProducts={() => goTab("shop")} onCartChange={reloadWhoami} />;
   } else if (sub?.name === "checkout") {
-    body = <Checkout back={() => setSub(null)} done={(id) => setSub({ name: "success", id })} />;
+    body = <Checkout back={() => setSub(null)} done={(id) => setSub({ name: "success", id })} user={user} />;
   } else if (sub?.name === "success") {
     body = <Success id={sub.id} viewOrders={() => goTab("profile")} keepShopping={() => goTab("home")} />;
   } else {
@@ -355,8 +412,14 @@ export default function App() {
       <>
         {tab === "home" && <HomeScreen openProduct={openProduct} openCart={() => goTab("cart")} />}
         {tab === "shop" && <ShopScreen openProduct={openProduct} say={say} />}
-        {tab === "cart" && <CartScreen openProduct={openProduct} checkout={() => setSub({ name: "checkout" })} goShop={() => goTab("shop")} />}
-        {tab === "profile" && <Profile goShop={() => goTab("shop")} />}
+        {tab === "cart" && <CartScreen
+          openProduct={openProduct}
+          checkout={() => setSub({ name: "checkout" })}
+          goShop={() => goTab("shop")}
+          serverCart={user?.cart}
+          onCartChange={reloadWhoami}
+        />}
+        {tab === "profile" && <Profile user={user} loading={whoamiLoading} goShop={() => goTab("shop")} />}
         <Nav tab={tab} setTab={goTab} count={count} />
       </>
     );

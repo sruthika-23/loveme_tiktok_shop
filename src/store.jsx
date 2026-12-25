@@ -1,7 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
-/* Pure front-end store: lives in React state, mirrored to the browser's
-   localStorage so a refresh doesn't empty the cart. Nothing goes to a server. */
 const Ctx = createContext(null);
 export const useStore = () => useContext(Ctx);
 
@@ -21,9 +19,7 @@ const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 export function StoreProvider({ children }) {
   const [items, setItems] = useState(() => load("lm_cart"));
   const [orders, setOrders] = useState(() => load("lm_orders"));
-  const [profile, setProfile] = useState(() => loadObj("lm_profile", { name: "", phone: "", address: "" }));
   const [auth, setAuth] = useState(() => loadObj("lm_auth", {}));
-  useEffect(() => save("lm_profile", profile), [profile]);
   useEffect(() => save("lm_cart", items), [items]);
   useEffect(() => save("lm_orders", orders), [orders]);
   useEffect(() => save("lm_auth", auth), [auth]);
@@ -49,11 +45,8 @@ export function StoreProvider({ children }) {
   const advance = (id) => setOrders((o) => o.map((x) => (x.id === id && x.step < STEPS.length - 1 ? { ...x, step: x.step + 1 } : x)));
 
   const account = auth.email ? { email: auth.email } : null;
-  const login = (email) => {
-    const cleanEmail = email.trim().toLowerCase();
-    setAuth({ email: cleanEmail });
-  };
+  const login = (email) => setAuth({ email: email.trim().toLowerCase() });
   const logout = () => setAuth({});
 
-  return <Ctx.Provider value={{ profile, setProfile, account, login, logout, items, orders, count, total, addItem, setQty, remove, placeOrder, advance }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ account, login, logout, items, orders, count, total, addItem, setQty, remove, placeOrder, advance }}>{children}</Ctx.Provider>;
 }
