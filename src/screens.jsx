@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { SHOP, CATEGORIES, PRODUCTS, VARIATIONS, BANNERS, pct } from "./data.js";
+import { SHOP, PRODUCTS, BANNERS, pct } from "./data.js";
 import { I, Logo, Back, Cart, Shop, Home, Person, Search, Price, Trash, Check } from "./ui.jsx";
 import { useStore, money, STEPS, METHODS } from "./store.jsx";
+import { addToServerCart } from "./cartApi.js";
 
 const FALLBACK = `${import.meta.env.BASE_URL}assets/tile_set.jpg`;
 const Qty = ({ qty, setQty }) => (
@@ -66,27 +67,53 @@ function Banners({ onOpen }) {
   );
 }
 
-/* ---------- category chips + product tiles (shared by Home & Profile) ---------- */
+/* ---------- product tiles on Home ---------- */
+/* ---------- products from the backend (Home & Shop) ---------- */
+const NO_IMAGE = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#eee"/><text x="100" y="105" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#777">No image</text></svg>');
+const photo = (p) => (p.image ? p.image_url : NO_IMAGE);
+const onBadImage = (e) => { e.currentTarget.onerror = null; e.currentTarget.src = NO_IMAGE; };
+
+// shape that the product details page expects
+const toDetails = (p) => ({ id: p.id, title: p.name, hero: photo(p), fromPrice: Number(p.cus_price), stock: p.stock });
+
+function useProducts() {
+  const [products, setProducts] = useState([]);
+  const [status, setStatus] = useState("Loading products…");
+
+  useEffect(() => {
+    const token = localStorage.getItem("loveme_token") || sessionStorage.getItem("loveme_token");
+    fetch("/api/product.php", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ get_product: "1" }),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (!data.ok || !Array.isArray(data.products)) return setStatus(data.msg || "Couldn't load products.");
+        setProducts(data.products);
+        setStatus(data.products.length ? "" : "No products found.");
+      })
+      .catch(() => setStatus("Couldn't load products."));
+  }, []);
+
+  return { products, status };
+}
+
 export function CatTiles({ openProduct }) {
-  const [cat, setCat] = useState("all");
-  const list = PRODUCTS.filter((p) => cat === "all" || p.category === cat);
+  const { products, status } = useProducts();
+  const list = products.filter((p) => p.image).slice(0, 4); // Home shows only 4 products
+
   return (
-    <>
-      <div className="cat-chips">
-        {CATEGORIES.map((c) => <button key={c.id} className={cat === c.id ? "on" : ""} onClick={() => setCat(c.id)}>{c.name}</button>)}
-      </div>
-      <div className="tiles">
-        {list.map((p) => (
-          <button className="tile" key={p.id} onClick={() => openProduct(p.id)}>
-            <img src={p.tileImage} alt={p.title} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = FALLBACK; }} />
-            <div className="tile-badges"><span className="b1">XTRA<br />Free Shipping*</span><span className="b2">EXTRA<br />Voucher</span><span className="b3">Save with<br />Bonus</span></div>
-            <p>{p.tileTitle}</p>
-            <div className="tp">{p.variations ? "From " : ""}<Price n={p.fromPrice} big={14} small={10} /></div>
-          </button>
-        ))}
-        {!list.length && <p className="empty">No products in this category yet.</p>}
-      </div>
-    </>
+    <div className="tiles">
+      {list.map((p) => (
+        <button type="button" className="tile" key={p.id} onClick={() => openProduct(p.id, null, toDetails(p))}>
+          <img src={photo(p)} alt={p.name} onError={onBadImage} />
+          <p>{p.name}</p>
+          <div className="tp"><Price n={Number(p.cus_price)} big={14} small={10} /></div>
+        </button>
+      ))}
+      {status && <p className="empty">{status}</p>}
+    </div>
   );
 }
 
@@ -111,33 +138,35 @@ export function HomeScreen({ openProduct, openCart }) {
 }
 
 /* ================= SHOP ================= */
-export const CARDS = [
-  ...VARIATIONS.map((v) => ({ key: `prestige-set:${v.id}`, pid: "prestige-set", vid: v.id, name: v.name, image: v.image, price: v.price, was: v.was })),
-  ...PRODUCTS.filter((p) => !p.variations).map((p) => ({ key: p.id, pid: p.id, vid: null, name: p.title, image: p.hero, price: p.fromPrice, was: null })),
-];
-
 export function ShopScreen({ openProduct, say }) {
   const { addItem } = useStore();
+  const { products, status } = useProducts();
   const [q, setQ] = useState("");
-  const list = CARDS.filter((c) => c.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const list = products.filter((p) => p.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const add = async (p) => {
+    try { await addToServerCart(p.id); } catch { return say("Couldn't add to cart"); }
+    addItem({ key: p.id, pid: p.id, vid: null, name: p.name, image: photo(p), price: Number(p.cus_price), was: null }, 1);
+    say("Added to cart");
+  };
   return (
     <div className="screen">
       <div className="sh-top"><div className="spill"><Search /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products" /></div></div>
       <div className="scroll">
         <div className="pgrid">
-          {list.map((c) => (
-            <div className="pcard" key={c.key}>
-              <button onClick={() => openProduct(c.pid, c.vid)}>
-                <img src={c.image} alt={c.name} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = FALLBACK; }} />
+          {list.map((p) => (
+            <div className="pcard" key={p.id}>
+              <button type="button" onClick={() => openProduct(p.id, null, toDetails(p))}>
+                <img src={photo(p)} alt={p.name} loading="lazy" onError={onBadImage} />
                 <div className="pi">
-                  <p>{c.name}</p>
-                  <div className="pr"><Price n={c.price} big={17} small={11} />{c.was && <s>RM{c.was}</s>}</div>
+                  <p>{p.name}</p>
+                  <div className="pr"><Price n={Number(p.cus_price)} big={17} small={11} /></div>
                 </div>
               </button>
-              <button className="add" onClick={() => { addItem(c, 1); say("Added to cart"); }}>Add to cart</button>
+              <button className="add" onClick={() => add(p)} disabled={p.stock <= 0}>{p.stock > 0 ? "Add to cart" : "Out of stock"}</button>
             </div>
           ))}
-          {!list.length && <p className="empty">No products match “{q}”.</p>}
+          {status && <p className="empty">{status}</p>}
+          {!status && !list.length && <p className="empty">No products match “{q}”.</p>}
         </div>
       </div>
     </div>
@@ -157,7 +186,7 @@ export function CartScreen({ openProduct, checkout, goShop }) {
           <div className="scroll">
             {items.map((it) => (
               <div className="citem" key={it.key}>
-                <img src={it.image} alt="" onClick={() => openProduct(it.pid, it.vid)} />
+                <img src={it.image} alt="" onClick={() => PRODUCTS.some((p) => p.id === it.pid) && openProduct(it.pid, it.vid)} />
                 <div className="ci">
                   <div className="nm">{it.name}</div>
                   <div className="row2">

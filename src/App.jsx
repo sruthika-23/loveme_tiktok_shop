@@ -4,6 +4,7 @@ import { FaTiktok } from "react-icons/fa6";
 import { SHOP, PRODUCTS, pct } from "./data.js";
 import { I, Logo, Back, Share, Cart, More, Chev, Bolt, Pencil, Bookmark, Truck, Shield, Price } from "./ui.jsx";
 import { useStore } from "./store.jsx";
+import { addToServerCart } from "./cartApi.js";
 import { Nav, HomeScreen, ShopScreen, CartScreen, Checkout, Success, OrderCard } from "./screens.jsx";
 
 /* ================= LOGIN ================= */
@@ -22,10 +23,25 @@ function LoginScreen({ onSignup }) {
   const [msg, setMsg] = useState("");
   const [provider, setProvider] = useState(null);
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setMsg("Enter a valid email address.");
-    if (password.length < 6) return setMsg("Password must be at least 6 characters.");
+    if (!password) return setMsg("Enter your password.");
+    setMsg("Logging in…");
+    try {
+      const res = await fetch("/api/auth.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ login_module: 1, email: email.trim(), password, rememberme: remember ? 1 : 0 }),
+      });
+      const data = await res.json();
+      if (!data.ok || !data.token) return setMsg("This email or password is not allowed to log in.");
+      localStorage.removeItem("loveme_token");
+      sessionStorage.removeItem("loveme_token");
+      (remember ? localStorage : sessionStorage).setItem("loveme_token", data.token);
+    } catch {
+      return setMsg("Couldn't reach the server. Check your connection and try again.");
+    }
     try {
       if (remember) localStorage.setItem("loveme_email", email.trim());
       else localStorage.removeItem("loveme_email");
@@ -52,10 +68,10 @@ function LoginScreen({ onSignup }) {
         </div>
         <div className="au-err" role="alert">{msg}</div>
         <button className="au-main" type="submit">Log in</button>
-        <button className="au-social" type="button" onClick={() => setProvider("google")}>
+        <button className="au-social" type="button" onClick={() => setMsg("Google login isn't available yet.")}>
           <FcGoogle size={18} />Continue with Google
         </button>
-        <button className="au-social" type="button" onClick={() => setProvider("tiktok")}>
+        <button className="au-social" type="button" onClick={() => setMsg("TikTok login isn't available yet.")}>
           <FaTiktok size={16} />Continue with TikTok
         </button>
         <p className="au-join">New to LoveMe? <button type="button" onClick={onSignup}>Create an account</button></p>
@@ -105,8 +121,7 @@ function SignupScreen({ onBack }) {
     if (d.phone.replace(/\D/g, "").length < 8) return setMsg("Enter a valid mobile number.");
     if (d.password.length < 6) return setMsg("Password must be at least 6 characters.");
     if (d.password !== d.confirm) return setMsg("Passwords don't match.");
-    setProfile({ ...profile, name: d.name.trim(), phone: d.phone.trim() });
-    login(d.email.trim());
+    setMsg("Sign up isn't available yet.");
   };
 
   return (
@@ -257,8 +272,12 @@ function Product({ product, initialVar, back, openCart, viewProducts }) {
     ? { key: `${product.id}:${v.id}`, pid: product.id, vid: v.id, name: v.name, image: v.image, price: v.price, was: v.was }
     : { key: product.id, pid: product.id, vid: null, name: product.title, image: product.hero, price: product.fromPrice, was: null };
   // Add to cart ONLY adds the item - no sheet, no checkout, no navigation
-  const addToCart = () => {
-    addItem(make(), 1); setToast("Added to cart"); setTimeout(() => setToast(""), 1500);
+  const addToCart = async () => {
+    const say = (m) => { setToast(m); setTimeout(() => setToast(""), 1500); };
+    // only backend products (number ids) are sent to the server
+    try { if (/^\d+$/.test(product.id)) await addToServerCart(product.id); }
+    catch { return say("Couldn't add to cart"); }
+    addItem(make(), 1); say("Added to cart");
   };
 
   return (
@@ -291,7 +310,7 @@ function Product({ product, initialVar, back, openCart, viewProducts }) {
           <h2><span className="star">Star Shop</span> {product.title}</h2>
           <Bookmark />
         </div>
-        <div className="rating"><span className="st">★</span> <b>{product.rating}</b> <u>({product.reviews})</u> <span className="sold">{product.sold} sold</span></div>
+        {product.rating && <div className="rating"><span className="st">★</span> <b>{product.rating}</b> <u>({product.reviews})</u> <span className="sold">{product.sold} sold</span></div>}
 
         <div className="row ship">
           <Truck />
@@ -300,7 +319,7 @@ function Product({ product, initialVar, back, openCart, viewProducts }) {
       </div>
 
       <footer className="pbar">
-        <button className="addb" onClick={addToCart}><Cart size={18} /> Add to cart</button>
+        <button className="addb" onClick={addToCart} disabled={product.stock <= 0}><Cart size={18} /> {product.stock <= 0 ? "Out of stock" : "Add to cart"}</button>
         <button className="buyb" onClick={viewProducts}>View product</button>
       </footer>
       {toast && <div className="toast">{toast}</div>}
@@ -316,13 +335,15 @@ export default function App() {
   const { count, account } = useStore();
   const say = (m) => { setToast(m); setTimeout(() => setToast(""), 1500); };
   const goTab = (t) => { setSub(null); setTab(t); };
-  const openProduct = (pid, vid) => setSub({ name: "product", pid, vid });
+  const openProduct = (pid, vid, item) => setSub({ name: "product", pid, vid, item });
 
   let body;
-  if (!account) {
+  // Logged in only if the backend gave a token
+  const token = localStorage.getItem("loveme_token") || sessionStorage.getItem("loveme_token");
+  if (!account || !token) {
     body = signup ? <SignupScreen onBack={() => setSignup(false)} /> : <LoginScreen onSignup={() => setSignup(true)} />;
   } else if (sub?.name === "product") {
-    const product = PRODUCTS.find((p) => p.id === sub.pid);
+    const product = sub.item || PRODUCTS.find((p) => p.id === sub.pid); // item = backend product
     body = <Product key={sub.pid + sub.vid} product={product} initialVar={sub.vid} back={() => setSub(null)}
       openCart={() => goTab("cart")} viewProducts={() => goTab("shop")} />;
   } else if (sub?.name === "checkout") {
