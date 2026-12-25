@@ -20,9 +20,11 @@ export function StoreProvider({ children }) {
   const [items, setItems] = useState(() => load("lm_cart"));
   const [orders, setOrders] = useState(() => load("lm_orders"));
   const [auth, setAuth] = useState(() => loadObj("lm_auth", {}));
+  const [profile, setProfile] = useState(() => loadObj("lm_profile", { name: "", phone: "", address: "" }));
   useEffect(() => save("lm_cart", items), [items]);
   useEffect(() => save("lm_orders", orders), [orders]);
   useEffect(() => save("lm_auth", auth), [auth]);
+  useEffect(() => save("lm_profile", profile), [profile]);
 
   const count = items.reduce((s, i) => s + i.qty, 0);
   const total = items.reduce((s, i) => s + i.qty * i.price, 0);
@@ -48,5 +50,5 @@ export function StoreProvider({ children }) {
   const login = (email) => setAuth({ email: email.trim().toLowerCase() });
   const logout = () => setAuth({});
 
-  return <Ctx.Provider value={{ account, login, logout, items, orders, count, total, addItem, setQty, remove, placeOrder, advance }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ account, login, logout, items, orders, count, total, addItem, setQty, remove, placeOrder, advance, profile, setProfile }}>{children}</Ctx.Provider>;
 }
