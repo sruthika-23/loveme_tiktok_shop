@@ -80,9 +80,9 @@ function useProducts() {
   const [products, setProducts] = useState([]);
   const [status, setStatus] = useState("Loading products…");
 
-  useEffect(() => {
+  useEffect(() => { 
     const token = localStorage.getItem("loveme_token") || sessionStorage.getItem("loveme_token");
-    fetch("/api/product.php", {
+    fetch("https://lovemeint.com/api/product.php", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ get_product: "1" }),

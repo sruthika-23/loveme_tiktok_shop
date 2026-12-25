@@ -3,7 +3,7 @@ const AGENT_ID = 1; // value from the Postman collection: confirm with the backe
 
 export async function addToServerCart(proId, qty = 1) {
   const token = localStorage.getItem("loveme_token") || sessionStorage.getItem("loveme_token");
-  const res = await fetch("/api/cart.php", {
+  const res = await fetch("https://lovemeint.com/api/auth.php", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify({ action: "add", proId: String(proId), agentId: AGENT_ID, qty }),

@@ -29,7 +29,7 @@ function LoginScreen({ onSignup }) {
     if (!password) return setMsg("Enter your password.");
     setMsg("Logging in…");
     try {
-      const res = await fetch("/api/auth.php", {
+      const res = await fetch("https://lovemeint.com/api/auth.php", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ login_module: 1, email: email.trim(), password, rememberme: remember ? 1 : 0 }),
