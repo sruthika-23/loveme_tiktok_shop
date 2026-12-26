@@ -168,7 +168,7 @@ export default function Checkout() {
             </>
           )}
           <textarea
-            className="inp"
+            className="inp checkout-remarks"
             placeholder="Remarks (optional)"
             value={remarks}
             onChange={(e) => setRemarks(e.target.value)}

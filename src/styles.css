@@ -19,7 +19,7 @@ img{display:block}
 .cat-chips{display:flex;gap:8px;padding:16px 12px 10px;overflow-x:auto;scrollbar-width:none}
 .cat-chips button{white-space:nowrap;background:var(--soft);color:var(--pri);padding:7px 14px;border-radius:16px;font-size:12.5px;font-weight:600}
 .cat-chips .on{background:var(--pri);color:#fff}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 12px 90px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:16px;padding:0 12px 90px}
 .tile{position:relative;text-align:left;display:block}
 .tile img{width:100%;aspect-ratio:1/.97;object-fit:cover;border-radius:3px}
 .tile-badges{display:flex;margin-top:-30px;position:relative;height:30px;font-size:7px;font-weight:800;line-height:1.1}
@@ -147,7 +147,8 @@ img{display:block}
 
 /* ---------- shop ---------- */
 .sh-top{padding:12px;flex:none}
-.sh-top .spill input{flex:1;background:none;border:0;outline:0;color:#fff;font:inherit;min-width:0}
+.sh-top .spill input{flex:1;background:none;border:0;outline:0;color:var(--ink);font:inherit;min-width:0}
+.sh-top .spill input::placeholder{color:var(--mut);opacity:1}
 .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 12px 90px}
 .pcard{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
 .pcard>button:first-child{text-align:left;display:block;flex:1}
@@ -197,6 +198,7 @@ textarea.inp{resize:none;height:64px;display:block}
 .customer-fields .inp{margin:4px 0 0;padding:9px 10px}
 .customer-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:16px;padding-top:4px}
 .customer-actions button:last-child{background:var(--pri);color:#fff;padding:8px 14px;border-radius:18px}
+.checkout-remarks{margin-top:16px}
 .mini-it{display:flex;gap:8px;align-items:center;font-size:12px;padding:4px 0}
 .mini-it img{width:40px;height:40px;border-radius:4px;object-fit:cover}.mini-it span{flex:1}
 .fbar{padding:10px 12px 14px;background:var(--bg);border-top:1px solid var(--line);flex:none}
@@ -212,8 +214,7 @@ textarea.inp{resize:none;height:64px;display:block}
 .order-toggle{width:100%;display:flex;align-items:center;gap:8px;text-align:left}
 .order-toggle>span:first-child{flex:1;display:flex;flex-direction:column;gap:2px}
 .order-toggle small{font-size:11px;color:var(--mut)}
-.order-chevron{font-size:18px;color:var(--mut);transition:transform .2s}
-.order-chevron.open{transform:rotate(180deg)}
+.order-action{background:var(--soft);color:var(--pri);padding:5px 9px;border-radius:12px;font-size:10px;font-weight:700;white-space:nowrap}
 .order-details{padding-top:10px}
 .oh{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--mut);margin-bottom:8px}
 .tl{margin:10px 0 8px 4px}

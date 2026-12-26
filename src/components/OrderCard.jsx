@@ -16,7 +16,7 @@ export default function OrderCard({ o }) {
         <span className="stat">
           {STEPS[o.step] || o.status || (o.trackNo ? "Shipped" : "Order placed")}
         </span>
-        <span className={open ? "order-chevron open" : "order-chevron"}>⌄</span>
+        <span className="order-action">{open ? "Hide details" : "View details"}</span>
       </button>
 
       {open && <div className="order-details">
