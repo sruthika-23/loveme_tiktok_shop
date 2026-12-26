@@ -1,4 +1,4 @@
-const WHOAMI_URL = "https://lovemeint.com/api/whoami.php";
+const WHOAMI_URL = "/api/whoami.php";
 
 const clean = (s) => String(s || "").trim().replace(/,+$/, "");
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };

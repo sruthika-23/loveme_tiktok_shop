@@ -9,7 +9,7 @@ import useOpenProduct from "../components/useOpenProduct.js";
 /* ================= SHOP ================= */
 export default function Shop() {
   const openProduct = useOpenProduct();
-  const { say } = useOutletContext();
+  const { say, reloadWhoami } = useOutletContext();
   const { addItem } = useStore();
   const { products, status } = useProducts();
   const [q, setQ] = useState("");
@@ -41,6 +41,7 @@ export default function Shop() {
   const add = async (p) => {
     try { await addToServerCart(p.id); } catch { return say("Couldn't add to cart"); }
     addItem({ key: p.id, pid: p.id, vid: null, name: p.name, image: photo(p), price: Number(p.cus_price), was: null }, 1);
+    reloadWhoami();
     say("Added to cart");
   };
 

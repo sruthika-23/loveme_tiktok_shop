@@ -1,9 +1,11 @@
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { useNavigate, useOutletContext } from "react-router-dom";
 import { PRODUCTS } from "../data.js";
 import { Cart, Price, Trash } from "../ui.jsx";
 import { useStore } from "../store.jsx";
 import Top from "../components/Top.jsx";
 import useOpenProduct from "../components/useOpenProduct.js";
+import { removeFromServerCart } from "../cartApi.js";
 
 const Qty = ({ qty, setQty }) => (
   <div className="stepper">
@@ -17,9 +19,26 @@ const Qty = ({ qty, setQty }) => (
 export default function CartPage() {
   const openProduct = useOpenProduct();
   const navigate = useNavigate();
+  const { reloadWhoami } = useOutletContext();
   const checkout = () => navigate("/checkout");
   const goShop = () => navigate("/shop");
   const { items, count, total, setQty, remove } = useStore();
+  const [removing, setRemoving] = useState("");
+  const [removeError, setRemoveError] = useState("");
+
+  const removeItem = async (item) => {
+    setRemoving(item.key);
+    setRemoveError("");
+    try {
+      await removeFromServerCart(item.pid || item.proId, item.tokId);
+      remove(item.key);
+      reloadWhoami();
+    } catch (err) {
+      setRemoveError(err.message || "Couldn't remove this item");
+    } finally {
+      setRemoving("");
+    }
+  };
   return (
     <div className="screen">
       <Top title={`Cart (${count})`} />
@@ -28,6 +47,7 @@ export default function CartPage() {
       ) : (
         <>
           <div className="scroll">
+            {removeError && <div className="cart-error">{removeError}</div>}
             {items.map((it) => (
               <div className="citem" key={it.key}>
                 <img src={it.image} alt="" onClick={() => PRODUCTS.some((p) => p.id === it.pid) && openProduct(it.pid, it.vid)} />
@@ -38,7 +58,7 @@ export default function CartPage() {
                     <Qty qty={it.qty} setQty={(q) => setQty(it.key, q)} />
                   </div>
                 </div>
-                <button className="rm" onClick={() => remove(it.key)} aria-label="Remove"><Trash /></button>
+                <button className="rm" onClick={() => removeItem(it)} aria-label="Remove" disabled={removing === it.key}><Trash /></button>
               </div>
             ))}
             <div className="cpad" />

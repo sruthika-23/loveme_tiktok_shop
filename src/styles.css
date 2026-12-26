@@ -189,6 +189,14 @@ textarea.inp{resize:none;height:64px;display:block}
 .meth.on u{border-color:var(--pri);background:radial-gradient(var(--pri) 45%,transparent 50%)}
 .sumrow{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:4px 0;color:var(--mut)}
 .sumrow.t{color:var(--ink);font-weight:700;font-size:14px;border-top:1px solid var(--line);margin-top:6px;padding-top:10px}
+.customer-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.customer-head h3{margin:0}
+.customer-head button,.customer-actions button{color:var(--pri);font-size:12px;font-weight:700}
+.customer-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.customer-fields label{font-size:11px;font-weight:600;color:var(--mut)}
+.customer-fields .inp{margin:4px 0 0;padding:9px 10px}
+.customer-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:16px;padding-top:4px}
+.customer-actions button:last-child{background:var(--pri);color:#fff;padding:8px 14px;border-radius:18px}
 .mini-it{display:flex;gap:8px;align-items:center;font-size:12px;padding:4px 0}
 .mini-it img{width:40px;height:40px;border-radius:4px;object-fit:cover}.mini-it span{flex:1}
 .fbar{padding:10px 12px 14px;background:var(--bg);border-top:1px solid var(--line);flex:none}
@@ -201,6 +209,12 @@ textarea.inp{resize:none;height:64px;display:block}
 .okc{width:64px;height:64px;border-radius:50%;background:#dff6ee;color:#0d7a5a;display:flex;align-items:center;justify-content:center;margin:6px auto 12px;animation:pop .35s}
 @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 .stat{display:inline-block;background:var(--soft);color:var(--pri);font-size:11px;font-weight:700;padding:2px 9px;border-radius:10px}
+.order-toggle{width:100%;display:flex;align-items:center;gap:8px;text-align:left}
+.order-toggle>span:first-child{flex:1;display:flex;flex-direction:column;gap:2px}
+.order-toggle small{font-size:11px;color:var(--mut)}
+.order-chevron{font-size:18px;color:var(--mut);transition:transform .2s}
+.order-chevron.open{transform:rotate(180deg)}
+.order-details{padding-top:10px}
 .oh{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--mut);margin-bottom:8px}
 .tl{margin:10px 0 8px 4px}
 .tl div{display:flex;gap:10px;align-items:center;font-size:12px;color:#a79fb8;position:relative;padding-bottom:10px}
@@ -211,6 +225,7 @@ textarea.inp{resize:none;height:64px;display:block}
 .s-actions{display:flex;gap:8px}.s-actions .s-add{flex:1}
 .s-add.ghost{background:var(--soft);color:var(--pri)}
 .ocard .s-add{height:38px;font-size:13px}
+.cart-error{margin:10px 12px;padding:9px 12px;border-radius:8px;background:#fff0f3;color:#b3261e;font-size:12px}
 
 
 /* ---------- footer nav (4 tabs, selected one is shaded) ---------- */

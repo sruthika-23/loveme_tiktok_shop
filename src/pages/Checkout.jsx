@@ -1,69 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
-import { Check } from "../ui.jsx";
-import { useStore, money, METHODS } from "../store.jsx";
+import { useStore, money } from "../store.jsx";
 import Top from "../components/Top.jsx";
 import { NO_IMAGE, onBadImage } from "../components/products.js";
-
-/* ================= CHECKOUT + PAYMENT SIMULATION ================= */
-function PayModal({ method, amount, onSuccess, onCancel }) {
-  const [stage, setStage] = useState("form");
-  const [f, setF] = useState({ num: "", exp: "", cvv: "", bank: "Maybank" });
-  const [err, setErr] = useState("");
-  useEffect(() => {
-    if (stage === "processing") { const t = setTimeout(() => setStage("success"), 2200); return () => clearTimeout(t); }
-    if (stage === "success") { const t = setTimeout(onSuccess, 1400); return () => clearTimeout(t); }
-  }, [stage]); // eslint-disable-line
-  const pay = () => {
-    if (method === "card" && (f.num.replace(/\s/g, "").length < 16 || !/^\d\d\/\d\d$/.test(f.exp) || f.cvv.length < 3)) {
-      setErr("Enter a 16-digit card number, expiry as MM/YY and a 3-digit CVV (any test values work).");
-      return;
-    }
-    setErr(""); setStage("processing");
-  };
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const label = METHODS.find((m) => m.id === method).label;
-  return (
-    <div className="overlay pay" onClick={stage === "form" ? onCancel : undefined}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
-        {stage === "form" && (
-          <>
-            <button className="sx" onClick={onCancel}>✕</button>
-            <h3>{label}</h3>
-            <div className="amt">{money(amount)}</div>
-            {method === "card" && (
-              <>
-                <input className="inp" inputMode="numeric" placeholder="Card number" maxLength={19} value={f.num}
-                  onChange={(e) => setF({ ...f, num: e.target.value.replace(/\D/g, "").replace(/(.{4})/g, "$1 ").trim() })} />
-                <div className="two">
-                  <input className="inp" placeholder="MM/YY" maxLength={5} value={f.exp}
-                    onChange={(e) => setF({ ...f, exp: e.target.value.replace(/[^\d/]/g, "") })} />
-                  <input className="inp" inputMode="numeric" placeholder="CVV" maxLength={3} value={f.cvv}
-                    onChange={(e) => setF({ ...f, cvv: e.target.value.replace(/\D/g, "") })} />
-                </div>
-              </>
-            )}
-            {method === "fpx" && (
-              <select className="inp" value={f.bank} onChange={set("bank")}>
-                {["Maybank", "CIMB Clicks", "Public Bank", "RHB", "Hong Leong"].map((b) => <option key={b}>{b}</option>)}
-              </select>
-            )}
-            {method === "ewallet" && (
-              <select className="inp" value={f.bank} onChange={set("bank")}>
-                {["Touch 'n Go eWallet", "GrabPay", "Boost"].map((b) => <option key={b}>{b}</option>)}
-              </select>
-            )}
-            {err && <div className="err">{err}</div>}
-            <button className="s-add" onClick={pay}>Pay {money(amount)}</button>
-            <div className="note">Demo only: no real payment is made.</div>
-          </>
-        )}
-        {stage === "processing" && <div className="pc"><div className="spin" />Processing payment…<br /><small>Please don't close this screen</small></div>}
-        {stage === "success" && <div className="pc"><div className="okc"><Check /></div>Payment successful<br /><small>{money(amount)} paid</small></div>}
-      </div>
-    </div>
-  );
-}
+import { createServerPayment } from "../paymentApi.js";
 
 export default function Checkout() {
   const navigate = useNavigate();
@@ -72,10 +12,34 @@ export default function Checkout() {
   const back = () => navigate("/cart");
   const done = (id) => navigate(`/order-success/${id}`, { replace: true });
   const { items, total, placeOrder } = useStore();
-  const [method, setMethod] = useState("card");
+  const [method, setMethod] = useState("gateway");
   const [err, setErr] = useState("");
-  const [pay, setPay] = useState(false);
+  const [processing, setProcessing] = useState(false);
   const [remarks, setRemarks] = useState("");
+  const [editingCustomer, setEditingCustomer] = useState(false);
+  const [customer, setCustomer] = useState({
+    name: "",
+    phone: "",
+    address1: "",
+    address2: "",
+    city: "",
+    postcode: "",
+    state: "",
+    country: "Malaysia",
+  });
+
+  useEffect(() => {
+    setCustomer({
+      name: user?.name || "",
+      phone: user?.phone || "",
+      address1: user?.address1 || "",
+      address2: user?.address2 || "",
+      city: user?.city || "",
+      postcode: user?.postcode || "",
+      state: user?.state || "",
+      country: user?.country || "Malaysia",
+    });
+  }, [user]);
 
   const useServer = !!serverCart?.items?.length;
   const cartItems = useServer
@@ -102,18 +66,25 @@ export default function Checkout() {
   const totalAmt = useServer ? serverCart.totalAmount : total;
   const totalWeight = useServer ? (serverCart.totalWeight || "") : "";
 
-  const customer = {
-    name: user?.name || "",
-    phone: user?.phone || "",
-    address1: user?.address1 || "",
-    address2: user?.address2 || "",
-    city: user?.city || "",
-    postcode: user?.postcode || "",
-    state: user?.state || "",
-    country: user?.country || "Malaysia",
+  const editCustomer = (field) => (event) => {
+    setCustomer((current) => ({ ...current, [field]: event.target.value }));
   };
 
-  const finish = () => done(placeOrder({
+  const cancelCustomerEdit = () => {
+    setCustomer({
+      name: user?.name || "",
+      phone: user?.phone || "",
+      address1: user?.address1 || "",
+      address2: user?.address2 || "",
+      city: user?.city || "",
+      postcode: user?.postcode || "",
+      state: user?.state || "",
+      country: user?.country || "Malaysia",
+    });
+    setEditingCustomer(false);
+  };
+
+  const finish = (serverId) => done(placeOrder({
     address: {
       name: customer.name,
       phone: customer.phone,
@@ -122,15 +93,36 @@ export default function Checkout() {
     },
     method,
     amount: totalAmt,
+    serverId,
   }));
 
-  const submit = () => {
+  const submit = async () => {
     if (!customer.name.trim() || !customer.phone.trim() || !customer.address1.trim()) {
       setErr("Customer name, mobile no and address 1 are required.");
       return;
     }
     setErr("");
-    method === "cod" ? finish() : setPay(true);
+    if (method === "cod") {
+      finish();
+      return;
+    }
+
+    setProcessing(true);
+    try {
+      const result = await createServerPayment({
+        customer: { ...customer, email: user?.email || "" },
+        amount: totalAmt,
+        remarks,
+      });
+      if (result.redirect) {
+        window.location.assign(result.redirect);
+        return;
+      }
+      finish(result.orderId);
+    } catch (paymentError) {
+      setErr(paymentError.message || "Couldn't start payment");
+      setProcessing(false);
+    }
   };
 
   if (!cartItems.length) {
@@ -142,15 +134,39 @@ export default function Checkout() {
       <Top title="Checkout" back={back} />
       <div className="scroll">
         <div className="card">
-          <h3>Customer details</h3>
-          <div className="sumrow"><span>Customer name</span><b>{customer.name || "—"}</b></div>
-          <div className="sumrow"><span>Mobile no</span><b>{customer.phone || "—"}</b></div>
-          <div className="sumrow"><span>Address 1</span><b>{customer.address1 || "—"}</b></div>
-          <div className="sumrow"><span>Address 2</span><b>{customer.address2 || "—"}</b></div>
-          <div className="sumrow"><span>City</span><b>{customer.city || "—"}</b></div>
-          <div className="sumrow"><span>Postcode</span><b>{customer.postcode || "—"}</b></div>
-          <div className="sumrow"><span>State</span><b>{customer.state || "—"}</b></div>
-          <div className="sumrow"><span>Country</span><b>{customer.country || "—"}</b></div>
+          <div className="customer-head">
+            <h3>Customer details</h3>
+            <button type="button" onClick={() => editingCustomer ? cancelCustomerEdit() : setEditingCustomer(true)}>
+              {editingCustomer ? "Cancel" : "Edit"}
+            </button>
+          </div>
+          {editingCustomer ? (
+            <div className="customer-fields">
+              <label>Customer name<input className="inp" autoComplete="name" value={customer.name} onChange={editCustomer("name")} /></label>
+              <label>Mobile no<input className="inp" type="tel" autoComplete="tel" value={customer.phone} onChange={editCustomer("phone")} /></label>
+              <label>Address 1<input className="inp" autoComplete="address-line1" value={customer.address1} onChange={editCustomer("address1")} /></label>
+              <label>Address 2<input className="inp" autoComplete="address-line2" value={customer.address2} onChange={editCustomer("address2")} /></label>
+              <label>City<input className="inp" autoComplete="address-level2" value={customer.city} onChange={editCustomer("city")} /></label>
+              <label>Postcode<input className="inp" inputMode="numeric" autoComplete="postal-code" value={customer.postcode} onChange={editCustomer("postcode")} /></label>
+              <label>State<input className="inp" autoComplete="address-level1" value={customer.state} onChange={editCustomer("state")} /></label>
+              <label>Country<input className="inp" autoComplete="country-name" value={customer.country} onChange={editCustomer("country")} /></label>
+              <div className="customer-actions">
+                <button type="button" onClick={cancelCustomerEdit}>Cancel</button>
+                <button type="button" onClick={() => setEditingCustomer(false)}>Save details</button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="sumrow"><span>Customer name</span><b>{customer.name || "—"}</b></div>
+              <div className="sumrow"><span>Mobile no</span><b>{customer.phone || "—"}</b></div>
+              <div className="sumrow"><span>Address 1</span><b>{customer.address1 || "—"}</b></div>
+              <div className="sumrow"><span>Address 2</span><b>{customer.address2 || "—"}</b></div>
+              <div className="sumrow"><span>City</span><b>{customer.city || "—"}</b></div>
+              <div className="sumrow"><span>Postcode</span><b>{customer.postcode || "—"}</b></div>
+              <div className="sumrow"><span>State</span><b>{customer.state || "—"}</b></div>
+              <div className="sumrow"><span>Country</span><b>{customer.country || "—"}</b></div>
+            </>
+          )}
           <textarea
             className="inp"
             placeholder="Remarks (optional)"
@@ -184,22 +200,22 @@ export default function Checkout() {
 
         <div className="card">
           <h3>Payment method</h3>
-          {METHODS.map((m) => (
-            <button key={m.id} className={"meth" + (method === m.id ? " on" : "")} onClick={() => setMethod(m.id)}>
-              <i>{m.icon}</i><span>{m.label}</span><u />
-            </button>
-          ))}
+          <button className={"meth" + (method === "gateway" ? " on" : "")} onClick={() => setMethod("gateway")}>
+            <i>🔒</i><span>Secure online payment</span><u />
+          </button>
+          <button className={"meth" + (method === "cod" ? " on" : "")} onClick={() => setMethod("cod")}>
+            <i>💵</i><span>Cash on delivery</span><u />
+          </button>
           {err && <div className="err">{err}</div>}
         </div>
       </div>
 
       <div className="fbar">
-        <button className="s-add" onClick={submit}>
-          {method === "cod" ? "Place order" : `Pay ${money(totalAmt)}`}
+        <button className="s-add" onClick={submit} disabled={processing}>
+          {processing ? "Starting secure payment…" : method === "cod" ? "Place order" : `Pay ${money(totalAmt)}`}
         </button>
       </div>
 
-      {pay && <PayModal method={method} amount={totalAmt} onSuccess={finish} onCancel={() => setPay(false)} />}
     </div>
   );
 }

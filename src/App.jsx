@@ -50,7 +50,7 @@ function Tabs({ context }) {
 }
 
 export default function App() {
-  const { account } = useStore();
+  const { account, syncItems } = useStore();
   const token = readToken();
   const authed = !!(account && token);
 
@@ -80,6 +80,21 @@ export default function App() {
       .finally(() => { if (active) setWhoamiLoading(false); });
     return () => { active = false; };
   }, [token, account?.email]);
+
+  useEffect(() => {
+    if (!user?.cart) return;
+    syncItems(user.cart.items.map((it) => ({
+      key: String(it.tokId || it.proId),
+      pid: it.proId,
+      tokId: it.tokId,
+      vid: null,
+      name: it.name,
+      image: it.image,
+      price: it.price,
+      qty: it.qty,
+      was: null,
+    })));
+  }, [user?.cart]);
 
   const reloadWhoami = () => {
     if (!account?.email || !token) return;

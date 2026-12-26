@@ -37,9 +37,10 @@ export function StoreProvider({ children }) {
     );
   const setQty = (key, qty) => setItems((cur) => cur.map((i) => (i.key === key ? { ...i, qty: Math.max(1, qty) } : i)));
   const remove = (key) => setItems((cur) => cur.filter((i) => i.key !== key));
+  const syncItems = (nextItems) => setItems(nextItems);
 
-  const placeOrder = ({ address, method }) => {
-    const id = "LM" + Date.now().toString().slice(-8);
+  const placeOrder = ({ address, method, serverId }) => {
+    const id = serverId || "LM" + Date.now().toString().slice(-8);
     setOrders((o) => [{ id, items, total, count, address, method, paid: method !== "cod", step: 3, date: new Date().toLocaleString() }, ...o]);
     setItems([]);
     return id;
@@ -50,5 +51,5 @@ export function StoreProvider({ children }) {
   const login = (email) => setAuth({ email: email.trim().toLowerCase() });
   const logout = () => setAuth({});
 
-  return <Ctx.Provider value={{ account, login, logout, items, orders, count, total, addItem, setQty, remove, placeOrder, advance, profile, setProfile }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ account, login, logout, items, orders, count, total, addItem, setQty, remove, syncItems, placeOrder, advance, profile, setProfile }}>{children}</Ctx.Provider>;
 }

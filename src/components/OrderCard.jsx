@@ -1,22 +1,25 @@
+import { useState } from "react";
 import { money, STEPS, METHODS } from "../store.jsx";
 import { NO_IMAGE, onBadImage } from "./products.js";
 
 export default function OrderCard({ o }) {
+  const [open, setOpen] = useState(false);
   const addr = o.address || {};
   const items = o.items || [];
   return (
     <div className="card ocard">
-      <div className="oh">
-        <span>#{o.id}</span>
-        <span>{o.date}</span>
-      </div>
+      <button className="order-toggle" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+        <span>
+          <b>#{o.id}</b>
+          <small>{o.date}</small>
+        </span>
+        <span className="stat">
+          {STEPS[o.step] || o.status || (o.trackNo ? "Shipped" : "Order placed")}
+        </span>
+        <span className={open ? "order-chevron open" : "order-chevron"}>⌄</span>
+      </button>
 
-      {/* status pill: from step if available, otherwise status/track */}
-      <span className="stat">
-        {STEPS[o.step] || o.status || (o.trackNo ? "Shipped" : "Order placed")}
-      </span>
-
-      {/* items */}
+      {open && <div className="order-details">
       {items.map((it) => (
         <div className="mini-it" key={it.key}>
           <img src={it.image || NO_IMAGE} alt="" onError={onBadImage} />
@@ -66,7 +69,7 @@ export default function OrderCard({ o }) {
         ))}
       </div>
 
-      {/* remove the Simulate next step for backend orders (no local advance) */}
+      </div>}
     </div>
   );
 }
