@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { Search, Price } from "../ui.jsx";
-import { useStore } from "../store.jsx";
+import { useStore, money } from "../store.jsx";
 import { addToServerCart } from "../cartApi.js";
 import { useProducts, photo, onBadImage, toDetails } from "../components/products.js";
 import useOpenProduct from "../components/useOpenProduct.js";
@@ -10,7 +10,7 @@ import useOpenProduct from "../components/useOpenProduct.js";
 export default function Shop() {
   const openProduct = useOpenProduct();
   const { say, reloadWhoami } = useOutletContext();
-  const { addItem } = useStore();
+  const { items, addItem, setQty } = useStore();
   const { products, status } = useProducts();
   const [q, setQ] = useState("");
   const [visible, setVisible] = useState(8);
@@ -45,6 +45,26 @@ export default function Shop() {
     say("Added to cart");
   };
 
+  const changeQty = async (p, delta) => {
+    const cartItem = items.find((item) =>
+      String(item.pid || item.proId || item.key) === String(p.id)
+    );
+    if (!cartItem) return;
+
+    try {
+      await addToServerCart(p.id, delta);
+    } catch {
+      return say("Couldn't update cart");
+    }
+
+    if (delta > 0) {
+      addItem({ key: p.id, pid: p.id, vid: null, name: p.name, image: photo(p), price: Number(p.cus_price), was: null }, 1);
+    } else {
+      setQty(cartItem.key, cartItem.qty - 1);
+    }
+    reloadWhoami();
+  };
+
   return (
     <div className="screen">
       <div className="sh-top"><div className="spill"><Search /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products" /></div></div>
@@ -59,7 +79,23 @@ export default function Shop() {
                   <div className="pr"><Price n={Number(p.cus_price)} big={17} small={11} /></div>
                 </div>
               </button>
-              <button className="add" onClick={() => add(p)} disabled={p.stock <= 0}>{p.stock > 0 ? "Add to cart" : "Out of stock"}</button>
+              {(() => {
+                const cartItem = items.find((item) =>
+                  String(item.pid || item.proId || item.key) === String(p.id)
+                );
+                return cartItem ? (
+                  <div className="shop-stepper">
+                    <button onClick={() => changeQty(p, -1)} disabled={cartItem.qty === 1} aria-label={`Decrease ${p.name} quantity`}>−</button>
+                    <span>{cartItem.qty}</span>
+                    <button onClick={() => changeQty(p, 1)} aria-label={`Increase ${p.name} quantity`}>+</button>
+                    <b>{money(cartItem.qty * cartItem.price)}</b>
+                  </div>
+                ) : (
+                  <button className="add" onClick={() => add(p)} disabled={p.stock <= 0}>
+                    {p.stock > 0 ? "Add to cart" : "Out of stock"}
+                  </button>
+                );
+              })()}
             </div>
           ))}
           {status && <p className="empty">{status}</p>}

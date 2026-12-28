@@ -2,16 +2,17 @@ import { useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { PRODUCTS } from "../data.js";
 import { Cart, Price, Trash } from "../ui.jsx";
-import { useStore } from "../store.jsx";
+import { useStore, money } from "../store.jsx";
 import Top from "../components/Top.jsx";
 import useOpenProduct from "../components/useOpenProduct.js";
 import { removeFromServerCart } from "../cartApi.js";
 
-const Qty = ({ qty, setQty }) => (
+const Qty = ({ qty, setQty, lineTotal }) => (
   <div className="stepper">
     <button onClick={() => setQty(qty - 1)} disabled={qty === 1}>−</button>
     <span>{qty}</span>
     <button onClick={() => setQty(qty + 1)}>+</button>
+    <b>{money(lineTotal)}</b>
   </div>
 );
 
@@ -55,7 +56,7 @@ export default function CartPage() {
                   <div className="nm">{it.name}</div>
                   <div className="row2">
                     <span className="pk"><Price n={it.price} big={16} small={11} />{it.was && <s>RM{it.was}</s>}</span>
-                    <Qty qty={it.qty} setQty={(q) => setQty(it.key, q)} />
+                    <Qty qty={it.qty} lineTotal={it.qty * it.price} setQty={(q) => setQty(it.key, q)} />
                   </div>
                 </div>
                 <button className="rm" onClick={() => removeItem(it)} aria-label="Remove" disabled={removing === it.key}><Trash /></button>

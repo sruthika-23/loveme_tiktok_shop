@@ -4,6 +4,7 @@ import { useStore, money } from "../store.jsx";
 import Top from "../components/Top.jsx";
 import { NO_IMAGE, onBadImage } from "../components/products.js";
 import { createServerPayment } from "../paymentApi.js";
+import { fetchInitialOptions } from "../initialApi.js";
 
 export default function Checkout() {
   const navigate = useNavigate();
@@ -16,6 +17,10 @@ export default function Checkout() {
   const [err, setErr] = useState("");
   const [processing, setProcessing] = useState(false);
   const [remarks, setRemarks] = useState("");
+  const [states, setStates] = useState([]);
+  const [countries, setCountries] = useState([]);
+  const [statesError, setStatesError] = useState("");
+  const [shippingAmount, setShippingAmount] = useState(serverCart?.shippingCost || 0);
   const [editingCustomer, setEditingCustomer] = useState(false);
   const [customer, setCustomer] = useState({
     name: "",
@@ -26,6 +31,7 @@ export default function Checkout() {
     postcode: "",
     state: "",
     country: "Malaysia",
+    countryId: "",
   });
 
   useEffect(() => {
@@ -38,8 +44,32 @@ export default function Checkout() {
       postcode: user?.postcode || "",
       state: user?.state || "",
       country: user?.country || "Malaysia",
+      countryId: "",
     });
   }, [user]);
+
+  useEffect(() => {
+    let active = true;
+    fetchInitialOptions()
+      .then((options) => {
+        if (!active) return;
+        setCountries(options.countries);
+        setStates(options.states);
+        setShippingAmount(serverCart?.shippingCost || options.shippingAmount || 0);
+        setCustomer((current) => {
+          const match = options.countries.find((country) =>
+            country.name.toLowerCase() === current.country.toLowerCase()
+          );
+          return match ? { ...current, countryId: match.id } : current;
+        });
+      })
+      .catch((error) => {
+        if (!active) return;
+        setShippingAmount(serverCart?.shippingCost || 0);
+        setStatesError(error.message || "Couldn't load states");
+      });
+    return () => { active = false; };
+  }, []);
 
   const useServer = !!serverCart?.items?.length;
   const cartItems = useServer
@@ -63,11 +93,42 @@ export default function Checkout() {
       }));
 
   const totalQty = useServer ? serverCart.totalQty : items.reduce((s, i) => s + i.qty, 0);
-  const totalAmt = useServer ? serverCart.totalAmount : total;
+  const cartSubtotal = useServer
+    ? Math.max(0, serverCart.totalAmount - (serverCart.shippingCost || 0))
+    : total;
+  const totalAmt = cartSubtotal + shippingAmount;
   const totalWeight = useServer ? (serverCart.totalWeight || "") : "";
+  const stateName = states.find((state) => state.id === customer.state)?.name || customer.state;
 
   const editCustomer = (field) => (event) => {
     setCustomer((current) => ({ ...current, [field]: event.target.value }));
+  };
+
+  const selectCountry = async (event) => {
+    const countryId = event.target.value;
+    const country = countries.find((option) => option.id === countryId);
+    setCustomer((current) => ({
+      ...current,
+      countryId,
+      country: country?.name || "",
+      state: "",
+    }));
+    setStates([]);
+    setShippingAmount(0);
+    setStatesError("");
+    if (!countryId) return;
+    try {
+      const options = await fetchInitialOptions(countryId);
+      setStates(options.states);
+      setShippingAmount(options.shippingAmount);
+    } catch (error) {
+      setStatesError(error.message || "Couldn't load states");
+    }
+  };
+
+  const selectState = (event) => {
+    const stateId = event.target.value;
+    setCustomer((current) => ({ ...current, state: stateId }));
   };
 
   const cancelCustomerEdit = () => {
@@ -80,6 +141,7 @@ export default function Checkout() {
       postcode: user?.postcode || "",
       state: user?.state || "",
       country: user?.country || "Malaysia",
+      countryId: "",
     });
     setEditingCustomer(false);
   };
@@ -111,7 +173,7 @@ export default function Checkout() {
     try {
       const result = await createServerPayment({
         customer: { ...customer, email: user?.email || "" },
-        amount: totalAmt,
+        amount: cartSubtotal,
         remarks,
       });
       if (result.redirect) {
@@ -120,7 +182,7 @@ export default function Checkout() {
       }
       finish(result.orderId);
     } catch (paymentError) {
-      setErr(paymentError.message || "Couldn't start payment");
+      setErr(paymentError.message || "Payment failed");
       setProcessing(false);
     }
   };
@@ -135,7 +197,7 @@ export default function Checkout() {
       <div className="scroll">
         <div className="card">
           <div className="customer-head">
-            <h3>Customer details</h3>
+            <h3>Shipping details</h3>
             <button type="button" onClick={() => editingCustomer ? cancelCustomerEdit() : setEditingCustomer(true)}>
               {editingCustomer ? "Cancel" : "Edit"}
             </button>
@@ -148,8 +210,24 @@ export default function Checkout() {
               <label>Address 2<input className="inp" autoComplete="address-line2" value={customer.address2} onChange={editCustomer("address2")} /></label>
               <label>City<input className="inp" autoComplete="address-level2" value={customer.city} onChange={editCustomer("city")} /></label>
               <label>Postcode<input className="inp" inputMode="numeric" autoComplete="postal-code" value={customer.postcode} onChange={editCustomer("postcode")} /></label>
-              <label>State<input className="inp" autoComplete="address-level1" value={customer.state} onChange={editCustomer("state")} /></label>
-              <label>Country<input className="inp" autoComplete="country-name" value={customer.country} onChange={editCustomer("country")} /></label>
+              <label>State
+                <select className="inp" autoComplete="address-level1" value={customer.state} onChange={selectState}>
+                  <option value="">Select state</option>
+                  {states.map((state) => <option key={state.id} value={state.id}>{state.name}</option>)}
+                  {customer.state && !states.some((state) => state.id === customer.state) &&
+                    <option value={customer.state}>{customer.state}</option>}
+                </select>
+              </label>
+              <label>Country
+                {countries.length ? (
+                  <select className="inp" autoComplete="country-name" value={customer.countryId} onChange={selectCountry}>
+                    <option value="">Select country</option>
+                    {countries.map((country) => <option key={country.id} value={country.id}>{country.name}</option>)}
+                  </select>
+                ) : (
+                  <input className="inp" autoComplete="country-name" value={customer.country} onChange={editCustomer("country")} />
+                )}
+              </label>
               <div className="customer-actions">
                 <button type="button" onClick={cancelCustomerEdit}>Cancel</button>
                 <button type="button" onClick={() => setEditingCustomer(false)}>Save details</button>
@@ -163,10 +241,11 @@ export default function Checkout() {
               <div className="sumrow"><span>Address 2</span><b>{customer.address2 || "—"}</b></div>
               <div className="sumrow"><span>City</span><b>{customer.city || "—"}</b></div>
               <div className="sumrow"><span>Postcode</span><b>{customer.postcode || "—"}</b></div>
-              <div className="sumrow"><span>State</span><b>{customer.state || "—"}</b></div>
+              <div className="sumrow"><span>State</span><b>{stateName || "—"}</b></div>
               <div className="sumrow"><span>Country</span><b>{customer.country || "—"}</b></div>
             </>
           )}
+          {statesError && <div className="err">{statesError}</div>}
           <textarea
             className="inp checkout-remarks"
             placeholder="Remarks (optional)"
@@ -195,6 +274,7 @@ export default function Checkout() {
         <div className="card">
           <div className="sumrow"><span>Total qty</span><span>{totalQty}</span></div>
           <div className="sumrow"><span>Total weight</span><span>{totalWeight || "—"}</span></div>
+          <div className="sumrow"><span>Shipping amount</span><span>{money(shippingAmount)}</span></div>
           <div className="sumrow t"><span>Total amount</span><span>{money(totalAmt)}</span></div>
         </div>
 
@@ -212,7 +292,7 @@ export default function Checkout() {
 
       <div className="fbar">
         <button className="s-add" onClick={submit} disabled={processing}>
-          {processing ? "Starting secure payment…" : method === "cod" ? "Place order" : `Pay ${money(totalAmt)}`}
+          {processing ? "Processing payment…" : method === "cod" ? "Place order" : `Pay ${money(totalAmt)}`}
         </button>
       </div>
 

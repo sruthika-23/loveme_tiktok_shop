@@ -1,4 +1,4 @@
-const WHOAMI_URL = "/api/whoami.php";
+const WHOAMI_URL = "https://lovemeint.com/api/whoami.php";
 
 const clean = (s) => String(s || "").trim().replace(/,+$/, "");
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -20,7 +20,7 @@ export async function fetchWhoAmI(token) {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ agentId: 1 }),
+    body: JSON.stringify({ agentId: 1, regionId: 1 }),
   });
 
   const data = await res.json();
@@ -86,6 +86,7 @@ export async function fetchWhoAmI(token) {
         shipping: num(o.shipping),
         weight: o.weight || "",
         trackNo: o.track_no || "",
+        trackUrl: o.track_url || o.trackUrl || o.tracking_url || o.trackingUrl || "",
         totalQty: num(o.total_qty),
         paid: o.paid === true || o.payment_status === "paid",
         method: o.method || o.payment_method || "cod",
@@ -116,6 +117,7 @@ export async function fetchWhoAmI(token) {
       totalQty: num(summary.total_qty),
       totalItems: num(summary.total_items),
       totalAmount: num(summary.total_amount),
+      shippingCost: num(summary.shipping_cost),
       totalWeight: summary.total_weight || "",
       totalWeightG: num(summary.total_weight_g),
       items: (cart.items || []).map((it) => ({

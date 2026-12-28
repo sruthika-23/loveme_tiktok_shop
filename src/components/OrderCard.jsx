@@ -44,7 +44,12 @@ export default function OrderCard({ o }) {
         <div className="sumrow"><span>Total weight</span><span>{o.weight} g</span></div>
       )}
       {o.trackNo && (
-        <div className="sumrow"><span>Tracking</span><span>{o.trackNo}</span></div>
+        <div className="sumrow">
+          <span>Tracking</span>
+          {o.trackUrl ? (
+            <a className="tracking-link" href={o.trackUrl} target="_blank" rel="noopener noreferrer">{o.trackNo}</a>
+          ) : <span>{o.trackNo}</span>}
+        </div>
       )}
       <div className="sumrow t">
         <span>{o.paid ? "Paid" : "Pay on delivery"} · {METHODS.find((m) => m.id === o.method)?.label || o.method}</span>

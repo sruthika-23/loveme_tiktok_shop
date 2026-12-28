@@ -1,4 +1,4 @@
-const PAYMENT_URL = "/api/payment.php";
+const PAYMENT_URL = "https://lovemeint.com/api/payment.php";
 const AGENT_ID = 1;
 
 const tokenFromStorage = () => {
@@ -9,28 +9,10 @@ const tokenFromStorage = () => {
   }
 };
 
-const findValue = (value, keys) => {
-  if (!value || typeof value !== "object") return "";
-  for (const key of keys) {
-    if (typeof value[key] === "string" || typeof value[key] === "number") return String(value[key]);
-  }
-  for (const nested of Object.values(value)) {
-    if (nested && typeof nested === "object") {
-      const found = findValue(nested, keys);
-      if (found) return found;
-    }
-  }
-  return "";
-};
-
-const paymentRedirect = (data) => {
-  const url = findValue(data, [
-    "payment_url", "paymentUrl", "redirect_url", "redirectUrl",
-    "checkout_url", "checkoutUrl", "gateway_url", "gatewayUrl", "url",
-  ]);
+const paymentRedirect = (url) => {
   if (!url) return "";
   try {
-    const parsed = new URL(url, window.location.origin);
+    const parsed = new URL(url);
     return ["http:", "https:"].includes(parsed.protocol) ? parsed.href : "";
   } catch {
     return "";
@@ -77,11 +59,16 @@ export async function createServerPayment({ customer, amount, remarks }) {
     throw new Error(data.msg || data.message || `Payment request failed (${res.status})`);
   }
 
-  const redirect = paymentRedirect(data);
-  const orderId = findValue(data, ["orderId", "order_id", "orderNo", "order_no", "id"]);
-  if (!redirect && !orderId) {
-    throw new Error("Payment gateway did not return a payment URL or order number.");
+  const redirect = paymentRedirect(data.paymentUrl);
+  if (!redirect) {
+    throw new Error("Payment link not received. Please try again.");
   }
 
-  return { redirect, orderId };
+  return {
+    redirect,
+    referenceId: data.referenceId,
+    payId: data.payId,
+    tokNo: data.tokNo,
+    amount: data.amount,
+  };
 }
