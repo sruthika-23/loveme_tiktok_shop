@@ -25,7 +25,7 @@ export const Person = () => <I size={22} fill="currentColor" stroke="none"><circ
 /* price: RM small + big integer + small decimals */
 export const Price = ({ n, big = 22, small = 12 }) => {
   const [i, d] = fmt(n);
-  return <span className="price"><i style={{ fontSize: small }}>RM</i><b style={{ fontSize: big }}>{i}</b><i style={{ fontSize: small }}>.{d}</i></span>;
+  return <span className="price"><i style={{ fontSize: small }}>RM </i><b style={{ fontSize: small }}>{i}</b><i style={{ fontSize: small }}>.{d}</i></span>;
 };
 
 

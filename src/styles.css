@@ -363,3 +363,9 @@ textarea.inp{resize:none;height:64px;display:block}
 .pf-stats + .pf-card{margin-top:14px}
 .more-row{display:flex;align-items:center;justify-content:center;padding:18px 0;min-height:56px}
 .more-row .spin{width:34px;height:34px;border-width:3px;margin:0}
+
+/* ---------- home pending payment ---------- */
+.pending-pay{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pending-pay h3{margin:0 0 4px}
+.pending-pay small{display:block;color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
+.pending-pay .cbtn{display:flex;align-items:center;text-decoration:none;white-space:nowrap}

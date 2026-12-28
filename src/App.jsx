@@ -96,11 +96,14 @@ export default function App() {
     })));
   }, [user?.cart]);
 
-  const reloadWhoami = () => {
+  const reloadWhoami = (params, onError) => {
     if (!account?.email || !token) return;
-    fetchWhoAmI(token)
+    return fetchWhoAmI(token, params)
       .then((u) => setUser(u))
-      .catch((err) => console.error("whoami failed:", err));
+      .catch((err) => {
+        console.error("whoami failed:", err);
+        onError?.(err);
+      });
   };
 
   const context = { user, loading: whoamiLoading, reloadWhoami };

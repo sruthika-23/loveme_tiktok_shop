@@ -12,7 +12,7 @@ const STATUS_STEP = {
   delivered: 5, completed: 5,
 };
 
-export async function fetchWhoAmI(token) {
+export async function fetchWhoAmI(token, { agentId = 1, regionId = 1, stateId } = {}) {
   const res = await fetch(WHOAMI_URL, {
     method: "POST",
     headers: {
@@ -20,7 +20,7 @@ export async function fetchWhoAmI(token) {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ agentId: 1, regionId: 1 }),
+    body: JSON.stringify({ agentId, regionId, ...(stateId ? { stateId } : {}) }),
   });
 
   const data = await res.json();
@@ -86,6 +86,7 @@ export async function fetchWhoAmI(token) {
         shipping: num(o.shipping),
         weight: o.weight || "",
         trackNo: o.track_no || "",
+        trackType: o.track_type || "",
         trackUrl: o.track_url || o.trackUrl || o.tracking_url || o.trackingUrl || "",
         totalQty: num(o.total_qty),
         paid: o.paid === true || o.payment_status === "paid",

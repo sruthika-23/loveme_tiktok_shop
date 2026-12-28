@@ -1,6 +1,6 @@
 const AGENT_ID = 1; // value from the Postman collection: confirm with the backend developer
 
-const CART_URL = "/api/cart.php";
+const CART_URL = "https://lovemeint.com/api/cart.php";
 
 const tokenFromStorage = () => {
   try {
@@ -26,6 +26,16 @@ const cartRequest = async (body) => {
 
 export function addToServerCart(proId, qty = 1) {
   return cartRequest({ action: "add", proId: String(proId), qty });
+}
+
+// qty is the new total quantity for the item, not the change
+export function editServerCart(proId, tokId, qty) {
+  return cartRequest({
+    action: "edit",
+    proId: String(proId),
+    ...(tokId ? { tokId: String(tokId) } : {}),
+    qty,
+  });
 }
 
 export function removeFromServerCart(proId, tokId) {

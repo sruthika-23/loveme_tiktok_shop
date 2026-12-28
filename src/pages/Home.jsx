@@ -3,6 +3,7 @@ import { Logo, Cart, Search } from "../ui.jsx";
 import { useStore } from "../store.jsx";
 import Banners from "../components/Banners.jsx";
 import CatTiles from "../components/CatTiles.jsx";
+import PendingPayment from "../components/PendingPayment.jsx";
 import useOpenProduct from "../components/useOpenProduct.js";
 
 /* ================= HOME ================= */
@@ -22,6 +23,7 @@ export default function Home() {
             <button className="b-ic cartb" onClick={openCart} aria-label="Cart"><Cart size={20} />{count > 0 && <em>{count}</em>}</button>
           </div>
         </div>
+        <PendingPayment />
         <CatTiles openProduct={openProduct} />
       </div>
     </div>

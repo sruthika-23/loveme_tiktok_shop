@@ -1,3 +1,5 @@
+import { paymentRedirect } from "./paymentApi.js";
+
 const INITIAL_URL = "https://lovemeint.com/api/initial.php";
 const AGENT_ID = 1;
 const REGION_ID = 1;
@@ -16,9 +18,20 @@ const toState = (item) => ({
   regionId: String(item.stateReg ?? item.regionId ?? item.region_id ?? ""),
 });
 
+
+
 const toCountry = (item) => ({
   id: String(item.countryId ?? item.country_id ?? item.id ?? ""),
   name: String(item.countryName ?? item.country_name ?? item.name ?? item.label ?? ""),
+});
+
+const PAYMENT_LIFETIME_MS = 10 * 60 * 1000;
+
+// created_on is Malaysia time (UTC+8) without a zone, e.g. "2026-12-29 01:44:30"
+const toPendingPayment = (item) => ({
+  url: paymentRedirect(item.url),
+  amount: Number(item.amount),
+  expiresAt: Date.parse(`${String(item.created_on || "").trim().replace(" ", "T")}+08:00`) + PAYMENT_LIFETIME_MS,
 });
 
 export async function fetchInitialOptions(countryId) {
@@ -46,8 +59,10 @@ export async function fetchInitialOptions(countryId) {
     .map(toState)
     .filter((option) =>
       option.id && option.name &&
-      (!option.regionId || option.regionId === String(REGION_ID))
+      (option.regionId)
     );
+
+  // console.log(states); 
 
   const unique = (options) => [...new Map(options.map((option) => [option.id, option])).values()];
   const countryItems = Array.isArray(data.country)
@@ -62,6 +77,9 @@ export async function fetchInitialOptions(countryId) {
   return {
     countries: unique(countries),
     states: unique(states),
+    pendingPayments: payment
+      .map(toPendingPayment)
+      .filter((p) => p.url && Number.isFinite(p.amount) && Number.isFinite(p.expiresAt)),
     shippingAmount: Number.isFinite(shippingAmount) ? shippingAmount : 0,
   };
 }

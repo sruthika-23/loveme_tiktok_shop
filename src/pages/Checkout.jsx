@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { useStore, money } from "../store.jsx";
 import Top from "../components/Top.jsx";
@@ -8,7 +8,7 @@ import { fetchInitialOptions } from "../initialApi.js";
 
 export default function Checkout() {
   const navigate = useNavigate();
-  const { user } = useOutletContext();
+  const { user, reloadWhoami } = useOutletContext();
   const serverCart = user?.cart;
   const back = () => navigate("/cart");
   const done = (id) => navigate(`/order-success/${id}`, { replace: true });
@@ -22,6 +22,7 @@ export default function Checkout() {
   const [statesError, setStatesError] = useState("");
   const [shippingAmount, setShippingAmount] = useState(serverCart?.shippingCost || 0);
   const [editingCustomer, setEditingCustomer] = useState(false);
+  const customerInitialized = useRef(false);
   const [customer, setCustomer] = useState({
     name: "",
     phone: "",
@@ -34,7 +35,10 @@ export default function Checkout() {
     countryId: "",
   });
 
+  console.log(shippingAmount);
+
   useEffect(() => {
+    if (!user || customerInitialized.current) return;
     setCustomer({
       name: user?.name || "",
       phone: user?.phone || "",
@@ -46,7 +50,13 @@ export default function Checkout() {
       country: user?.country || "Malaysia",
       countryId: "",
     });
+    customerInitialized.current = true;
   }, [user]);
+
+  // Keep shipping in step with the server cart, including after Save details reloads it.
+  useEffect(() => {
+    if (serverCart) setShippingAmount(serverCart.shippingCost || 0);
+  }, [serverCart]);
 
   useEffect(() => {
     let active = true;
@@ -55,7 +65,6 @@ export default function Checkout() {
         if (!active) return;
         setCountries(options.countries);
         setStates(options.states);
-        setShippingAmount(serverCart?.shippingCost || options.shippingAmount || 0);
         setCustomer((current) => {
           const match = options.countries.find((country) =>
             country.name.toLowerCase() === current.country.toLowerCase()
@@ -65,7 +74,6 @@ export default function Checkout() {
       })
       .catch((error) => {
         if (!active) return;
-        setShippingAmount(serverCart?.shippingCost || 0);
         setStatesError(error.message || "Couldn't load states");
       });
     return () => { active = false; };
@@ -129,6 +137,17 @@ export default function Checkout() {
   const selectState = (event) => {
     const stateId = event.target.value;
     setCustomer((current) => ({ ...current, state: stateId }));
+  };
+
+  const saveCustomerDetails = () => {
+    const selected = states.find((state) => state.id === customer.state);
+    const regionId = selected?.regionId || 1;
+    customerInitialized.current = true;
+    setErr("");
+    setEditingCustomer(false);
+    reloadWhoami({ agentId: 1, regionId, stateId: selected?.id }, (error) => {
+      setErr(error.message || "Couldn't refresh customer details");
+    });
   };
 
   const cancelCustomerEdit = () => {
@@ -213,7 +232,7 @@ export default function Checkout() {
               <label>State
                 <select className="inp" autoComplete="address-level1" value={customer.state} onChange={selectState}>
                   <option value="">Select state</option>
-                  {states.map((state) => <option key={state.id} value={state.id}>{state.name}</option>)}
+                  {states.map((state) => <option key={state.id} value={state.id} data-region={state.regionId}>{state.name}</option>)}
                   {customer.state && !states.some((state) => state.id === customer.state) &&
                     <option value={customer.state}>{customer.state}</option>}
                 </select>
@@ -230,7 +249,7 @@ export default function Checkout() {
               </label>
               <div className="customer-actions">
                 <button type="button" onClick={cancelCustomerEdit}>Cancel</button>
-                <button type="button" onClick={() => setEditingCustomer(false)}>Save details</button>
+                <button type="button" onClick={saveCustomerDetails}>Save details</button>
               </div>
             </div>
           ) : (
@@ -266,7 +285,7 @@ export default function Checkout() {
                   Qty {it.qty} · {it.weight || "—"}
                 </small>
               </span>
-              <b>RM{Number(it.lineTotal).toFixed(2)}</b>
+              <b>RM {Number(it.lineTotal).toFixed(2)}</b>
             </div>
           ))}
         </div>
@@ -275,6 +294,7 @@ export default function Checkout() {
           <div className="sumrow"><span>Total qty</span><span>{totalQty}</span></div>
           <div className="sumrow"><span>Total weight</span><span>{totalWeight || "—"}</span></div>
           <div className="sumrow"><span>Shipping amount</span><span>{money(shippingAmount)}</span></div>
+          <div className="sumrow"><span>Subtotal amount</span><span>{money(cartSubtotal)}</span></div>
           <div className="sumrow t"><span>Total amount</span><span>{money(totalAmt)}</span></div>
         </div>
 

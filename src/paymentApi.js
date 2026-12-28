@@ -9,7 +9,7 @@ const tokenFromStorage = () => {
   }
 };
 
-const paymentRedirect = (url) => {
+export const paymentRedirect = (url) => {
   if (!url) return "";
   try {
     const parsed = new URL(url);

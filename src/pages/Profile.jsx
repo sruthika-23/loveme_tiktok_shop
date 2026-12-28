@@ -5,6 +5,7 @@ import OrderCard from "../components/OrderCard.jsx";
 
 /* ================= PROFILE: name, contact, address + backend orders ================= */
 export default function Profile() {
+  
   const navigate = useNavigate();
   const goShop = () => navigate("/shop");
   const { user, loading } = useOutletContext();

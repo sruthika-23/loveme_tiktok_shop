@@ -6,6 +6,9 @@ export default function OrderCard({ o }) {
   const [open, setOpen] = useState(false);
   const addr = o.address || {};
   const items = o.items || [];
+
+  // console.log(o);
+
   return (
     <div className="card ocard">
       <button className="order-toggle" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
@@ -46,9 +49,9 @@ export default function OrderCard({ o }) {
       {o.trackNo && (
         <div className="sumrow">
           <span>Tracking</span>
-          {o.trackUrl ? (
+          {o.trackType=='1' ? (
             <a className="tracking-link" href={o.trackUrl} target="_blank" rel="noopener noreferrer">{o.trackNo}</a>
-          ) : <span>{o.trackNo}</span>}
+          ) : <span>Self Collect</span>}
         </div>
       )}
       <div className="sumrow t">

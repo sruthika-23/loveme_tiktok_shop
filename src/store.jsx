@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 const Ctx = createContext(null);
 export const useStore = () => useContext(Ctx);
 
-export const money = (n) => `RM${n.toFixed(2)}`;
+export const money = (n) => `RM ${n.toFixed(2)}`;
 export const STEPS = ["Order placed", "Payment confirmed", "Packed", "Ready for delivery", "Out for delivery", "Delivered"];
 export const METHODS = [
   { id: "card", label: "Credit / Debit card", icon: "💳" },
