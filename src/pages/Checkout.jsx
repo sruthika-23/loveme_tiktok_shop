@@ -192,7 +192,7 @@ export default function Checkout() {
     try {
       const result = await createServerPayment({
         customer: { ...customer, email: user?.email || "" },
-        amount: cartSubtotal,
+        amount: totalAmt,
         remarks,
       });
       if (result.redirect) {
