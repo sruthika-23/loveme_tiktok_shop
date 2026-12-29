@@ -1,4 +1,4 @@
-const AGENT_ID = 1; // value from the Postman collection: confirm with the backend developer
+import { getAgentId } from "./agent.js";
 
 const CART_URL = "https://lovemeint.com/api/cart.php";
 
@@ -17,7 +17,7 @@ const cartRequest = async (body) => {
   const res = await fetch(CART_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ ...body, agentId: AGENT_ID }),
+    body: JSON.stringify({ ...body, agentId: getAgentId() }),
   });
   const data = await res.json();
   if (!res.ok || !data.ok) throw new Error(data.msg || "Cart request failed");

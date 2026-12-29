@@ -1,3 +1,5 @@
+import { getAgentId } from "./agent.js";
+
 const WHOAMI_URL = "https://lovemeint.com/api/whoami.php";
 
 const clean = (s) => String(s || "").trim().replace(/,+$/, "");
@@ -12,7 +14,7 @@ const STATUS_STEP = {
   delivered: 5, completed: 5,
 };
 
-export async function fetchWhoAmI(token, { agentId = 1, regionId = 1, stateId } = {}) {
+export async function fetchWhoAmI(token, { agentId = getAgentId(), regionId = 1, stateId } = {}) {
   const res = await fetch(WHOAMI_URL, {
     method: "POST",
     headers: {

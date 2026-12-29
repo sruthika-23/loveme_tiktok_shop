@@ -1,7 +1,7 @@
+import { getAgentId } from "./agent.js";
 import { paymentRedirect } from "./paymentApi.js";
 
 const INITIAL_URL = "https://lovemeint.com/api/initial.php";
-const AGENT_ID = 1;
 const REGION_ID = 1;
 
 const tokenFromStorage = () => {
@@ -46,7 +46,7 @@ export async function fetchInitialOptions(countryId) {
       Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify({
-      agentId: AGENT_ID,
+      agentId: getAgentId(),
       ...(countryId ? { countryId } : {}),
     }),
   });

@@ -106,7 +106,13 @@ export default function Checkout() {
     : total;
   const totalAmt = cartSubtotal + shippingAmount;
   const totalWeight = useServer ? (serverCart.totalWeight || "") : "";
-  const stateName = states.find((state) => state.id === customer.state)?.name || customer.state;
+  // The saved state can be an id or a name, depending on what whoami returned.
+  const selectedState = states.find((state) =>
+    state.id === String(customer.state) ||
+    state.name.toLowerCase() === String(customer.state).toLowerCase()
+  );
+  const stateName = selectedState?.name || customer.state;
+  const regionId = selectedState?.regionId || 1;
 
   const editCustomer = (field) => (event) => {
     setCustomer((current) => ({ ...current, [field]: event.target.value }));
@@ -140,12 +146,10 @@ export default function Checkout() {
   };
 
   const saveCustomerDetails = () => {
-    const selected = states.find((state) => state.id === customer.state);
-    const regionId = selected?.regionId || 1;
     customerInitialized.current = true;
     setErr("");
     setEditingCustomer(false);
-    reloadWhoami({ agentId: 1, regionId, stateId: selected?.id }, (error) => {
+    reloadWhoami({ regionId, stateId: selectedState?.id }, (error) => {
       setErr(error.message || "Couldn't refresh customer details");
     });
   };
@@ -194,6 +198,7 @@ export default function Checkout() {
         customer: { ...customer, email: user?.email || "" },
         amount: totalAmt,
         remarks,
+        regionId,
       });
       if (result.redirect) {
         window.location.assign(result.redirect);

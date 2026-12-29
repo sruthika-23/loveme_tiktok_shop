@@ -4,6 +4,7 @@ import { FcGoogle } from "react-icons/fc";
 import { FaTiktok } from "react-icons/fa6";
 import { Logo } from "../ui.jsx";
 import { useStore } from "../store.jsx";
+import { saveAgentId } from "../agent.js";
 
 const savedEmail = () => { try { return localStorage.getItem("loveme_email") || ""; } catch { return ""; } };
 const SOCIAL_ACCOUNTS = {
@@ -37,7 +38,9 @@ export default function Login() {
       if (!data.ok || !data.token) return setMsg("This email or password is not allowed to log in.");
       localStorage.removeItem("loveme_token");
       sessionStorage.removeItem("loveme_token");
-      (remember ? localStorage : sessionStorage).setItem("loveme_token", data.token);
+      const storage = remember ? localStorage : sessionStorage;
+      storage.setItem("loveme_token", data.token);
+      saveAgentId(data.session?.ADMIN_ID, storage);
     } catch {
       return setMsg("Couldn't reach the server. Check your connection and try again.");
     }

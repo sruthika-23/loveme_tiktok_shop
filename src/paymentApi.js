@@ -1,5 +1,6 @@
+import { getAgentId } from "./agent.js";
+
 const PAYMENT_URL = "https://lovemeint.com/api/payment.php";
-const AGENT_ID = 1;
 
 const tokenFromStorage = () => {
   try {
@@ -19,7 +20,7 @@ export const paymentRedirect = (url) => {
   }
 };
 
-export async function createServerPayment({ customer, amount, remarks }) {
+export async function createServerPayment({ customer, amount, remarks, regionId }) {
   const token = tokenFromStorage();
   if (!token) throw new Error("Please log in again");
 
@@ -32,7 +33,8 @@ export async function createServerPayment({ customer, amount, remarks }) {
     },
     body: JSON.stringify({
       orderType: 1,
-      agentId: AGENT_ID,
+      agentId: getAgentId(),
+      regionId,
       shippingName: customer.name,
       emailId: customer.email,
       shippingMobile: customer.phone,
