@@ -49,7 +49,15 @@ export function StoreProvider({ children }) {
 
   const account = auth.email ? { email: auth.email } : null;
   const login = (email) => setAuth({ email: email.trim().toLowerCase() });
-  const logout = () => setAuth({});
+  const logout = () => {
+    try {
+      sessionStorage.clear();
+      // "Remember me" logins keep these in localStorage instead
+      localStorage.removeItem("loveme_token");
+      localStorage.removeItem("loveme_agent_id");
+    } catch { /* storage blocked */ }
+    setAuth({});
+  };
 
   return <Ctx.Provider value={{ account, login, logout, items, orders, count, total, addItem, setQty, remove, syncItems, placeOrder, advance, profile, setProfile }}>{children}</Ctx.Provider>;
 }
