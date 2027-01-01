@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Routes, Route, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Routes, Route, Navigate, Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
 import { fetchWhoAmI } from "./whoami.js";
 import { useStore } from "./store.jsx";
 import Nav from "./components/Nav.jsx";
@@ -12,6 +12,7 @@ import Profile from "./pages/Profile.jsx";
 import Product from "./pages/Product.jsx";
 import Checkout from "./pages/Checkout.jsx";
 import OrderSuccess from "./pages/OrderSuccess.jsx";
+import { useCategories } from "./category.js";
 
 const readToken = () => {
   try {
@@ -43,10 +44,25 @@ function Tabs({ context }) {
   return (
     <>
       <Outlet context={{ ...context, say }} />
-      <Nav tab={pathname.split("/")[1]} setTab={(t) => navigate(`/${t}`)} count={count} />
+      <Nav tab={pathname.split("/")[1] === "categories" ? "shop" : pathname.split("/")[1]} setTab={(t) => navigate(t === "shop" ? "/categories" : `/${t}`)} count={count} />
       {toast && <div className="toast">{toast}</div>}
     </>
   );
+}
+
+function ProductRoute() {
+  const { segment } = useParams();
+  const { categories, status } = useCategories();
+  const normalized = String(segment || "").toLowerCase();
+  const category = categories.find((item) =>
+    item.name.toLowerCase() === normalized
+  );
+
+  if (normalized === "all") return <Shop categoryId="0" categoryName="All" />;
+  if (category) return <Shop categoryId={category.id} categoryName={category.name} />;
+  if (/^\d+$/.test(normalized)) return <Product />;
+  if (status === "Loading categories…") return <div className="screen"><div className="cempty">Loading categories…</div></div>;
+  return <Product />;
 }
 
 export default function App() {
@@ -119,11 +135,12 @@ export default function App() {
           <Route element={<Private authed={authed} context={context} />}>
             <Route element={<Tabs context={context} />}>
               <Route path="/home" element={<Home />} />
-              <Route path="/shop" element={<Shop />} />
+              <Route path="/shop" element={<Shop showFolders />} />
+              <Route path="/categories" element={<Shop showFolders />} />
               <Route path="/cart" element={<Cart />} />
               <Route path="/profile" element={<Profile />} />
             </Route>
-            <Route path="/product/:id" element={<Product />} />
+            <Route path="/product/:segment" element={<ProductRoute />} />
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/order-success/:id" element={<OrderSuccess />} />
           </Route>

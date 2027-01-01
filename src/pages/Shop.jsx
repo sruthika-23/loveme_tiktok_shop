@@ -1,17 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { useOutletContext } from "react-router-dom";
-import { Search, Price } from "../ui.jsx";
+import { useOutletContext, useNavigate } from "react-router-dom";
+import { Back, Search, Price } from "../ui.jsx";
 import { useStore, money } from "../store.jsx";
 import { addToServerCart } from "../cartApi.js";
 import { useProducts, photo, onBadImage, toDetails } from "../components/products.js";
 import useOpenProduct from "../components/useOpenProduct.js";
+import CategoryFolders from "../components/CategoryFolders.jsx";
 
 /* ================= SHOP ================= */
-export default function Shop() {
+export default function Shop({ showFolders = false, categoryId, categoryName }) {
   const openProduct = useOpenProduct();
   const { say, reloadWhoami } = useOutletContext();
   const { items, addItem, setQty } = useStore();
-  const { products, status } = useProducts();
+  const navigate = useNavigate();
+  const catId = categoryId;
+  const category = categoryName || "Category";
+  const { products, status } = useProducts(catId === null ? undefined : catId);
   const [q, setQ] = useState("");
   const [visible, setVisible] = useState(8);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -65,9 +69,25 @@ export default function Shop() {
     reloadWhoami();
   };
 
+  if (showFolders) {
+    return (
+      <div className="screen">
+        <div className="scroll">
+          <CategoryFolders />
+          <div className="cpad" />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="screen">
-      <div className="sh-top"><div className="spill"><Search /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products" /></div></div>
+      <div className="sub">
+        <button onClick={() => navigate("/categories")} aria-label="All categories"><Back /></button>
+        <h2>{category}</h2>
+        <span />
+      </div>
+      <div className="sh-top"><div className="spill"><Search /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${category.toLowerCase()}`} /></div></div>
       <div className="scroll">
         <div className="pgrid">
           {shown.map((p) => (
@@ -99,7 +119,7 @@ export default function Shop() {
             </div>
           ))}
           {status && <p className="empty">{status}</p>}
-          {!status && !list.length && <p className="empty">No products match "{q}".</p>}
+          {!status && !list.length && <p className="empty">No products found in {category}.</p>}
         </div>
 
         {visible < list.length && (

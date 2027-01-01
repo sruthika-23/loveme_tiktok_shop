@@ -7,7 +7,7 @@ export const onBadImage = (e) => { e.currentTarget.onerror = null; e.currentTarg
 
 export const toDetails = (p) => ({ id: p.id, title: p.name, hero: photo(p), fromPrice: Number(p.cus_price), stock: p.stock });
 
-export function useProducts() {
+export function useProducts(catId) {
   const [products, setProducts] = useState([]);
   const [status, setStatus] = useState("Loading products…");
 
@@ -16,7 +16,10 @@ export function useProducts() {
     fetch("https://lovemeint.com/api/product.php", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ get_product: "1" }),
+      body: JSON.stringify({
+        get_product: "1",
+        ...(catId !== undefined ? { proCat: Number(catId) || 0 } : {}),
+      }),
     })
       .then((r) => r.json())
       .then((data) => {
@@ -25,7 +28,7 @@ export function useProducts() {
         setStatus(data.products.length ? "" : "No products found.");
       })
       .catch(() => setStatus("Couldn't load products."));
-  }, []);
+  }, [catId]);
 
   return { products, status };
 }
